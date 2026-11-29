@@ -54,7 +54,7 @@ public class Autos {
   public final Map<String, List<Path>> pathsMap = new LinkedHashMap<>();
 
   // ============= BLINE PATHS =============
-
+//TODO CHANGE EACH SEASON
   private final Path Path1 = new Path("FirstNeutralTrench");
   private final Path Path2 = new Path("SecondNeutralTrench");
   private final Path Path3 = new Path("default");
@@ -94,6 +94,7 @@ public class Autos {
     systems = s;
 
     initializePaths();
+    //TODO CHANGE FOR EACH SEASON
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
     FollowPath.registerEventTrigger("shoot", AutosCommands.launcherCommand(5, s));
     FollowPath.registerEventTrigger("SOTMOn", () -> AutosCommands.shouldSOTM.set(true));
@@ -117,7 +118,7 @@ public class Autos {
   public void initializePaths() {
 
     if (pathsInitialized) return;
-
+//TODO CHANGE EACH SEASON
     pathsMap.put("SingleNeutralTrench", List.of(Path1));
     pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
     pathsMap.put("Default Auto", List.of(Path3));
@@ -174,7 +175,7 @@ public class Autos {
   }
 
   // ============= AUTO REGISTRATION =============
-
+//TODO CHANGE EACH SEASON
   private void registerAutos() {
 
     if (autosRegistered) return;
