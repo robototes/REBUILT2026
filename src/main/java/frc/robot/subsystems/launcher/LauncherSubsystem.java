@@ -1,6 +1,5 @@
 package frc.robot.subsystems.launcher;
 
-import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.util.Units;
@@ -78,8 +77,8 @@ public class LauncherSubsystem extends SubsystemBase {
       return false;
     }
 
-    SwerveDriveState driveState = s.drivebaseSubsystem.getState();
-    Pose2d turretPose = driveState.Pose.transformBy(LauncherConstants.turretTransform());
+    Pose2d turretPose =
+        s.drivebaseSubsystem.inputs.Pose.transformBy(LauncherConstants.turretTransform());
     double flywheelTolerance = s.flywheels.FLYWHEEL_TOLERANCE;
     boolean passing = GetTargetFromPose.isPassing(turretPose);
 

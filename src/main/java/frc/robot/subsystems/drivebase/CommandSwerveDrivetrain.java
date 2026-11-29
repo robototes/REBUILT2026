@@ -19,16 +19,22 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.networktables.NetworkTable;
+import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import frc.robot.Hardware;
+import frc.robot.Subsystems;
 import frc.robot.generated.CompTunerConstants;
 import frc.robot.util.AllianceUtils;
 import frc.robot.util.GetTargetFromPose;
+import frc.robot.util.LimelightHelpers;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -252,6 +258,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     io.updateInputs(inputs, getState());
     Logger.processInputs("Drivebase", inputs);
+    supplyYawToAllLimelights(inputs.Pose.getRotation().getDegrees());
   }
 
   private void startSimThread() {
@@ -346,5 +353,32 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   public void resetTranslation(Translation2d pose) {
     super.resetTranslation(pose);
     inputs.Pose = new Pose2d(pose, inputs.Pose.getRotation());
+  }
+
+  private void supplyYawToAllLimelights(double heading) {
+    if (Subsystems.SubsystemConstants.VISION_ENABLED) {
+      if (isLimeLightOnline(Hardware.LIMELIGHT_A)) {
+        supplyRobotYawToLimelight(Hardware.LIMELIGHT_A, heading);
+      }
+      if (isLimeLightOnline(Hardware.LIMELIGHT_B)) {
+        supplyRobotYawToLimelight(Hardware.LIMELIGHT_B, heading);
+      }
+      if (isLimeLightOnline(Hardware.LIMELIGHT_C)) {
+        supplyRobotYawToLimelight(Hardware.LIMELIGHT_C, heading);
+      }
+    }
+  }
+
+  private void supplyRobotYawToLimelight(String limelightName, double heading) {
+    LimelightHelpers.SetRobotOrientation(limelightName, heading, 0, 0, 0, 0, 0);
+  }
+
+  public boolean isLimeLightOnline(String name) {
+    NetworkTable table = NetworkTableInstance.getDefault().getTable(name);
+    if (table == null) return false;
+    long lastChange = table.getEntry("hb").getLastChange();
+    if (lastChange == 0) return false;
+    double lastChangeSecs = lastChange / 1_000_000.0;
+    return (Timer.getFPGATimestamp() - lastChangeSecs) < 1.0;
   }
 }

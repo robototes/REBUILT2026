@@ -1,6 +1,5 @@
 package frc.robot.subsystems.launcher;
 
-import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -245,7 +244,6 @@ public class LaunchCalculator {
    */
   public LaunchingParameters getParameters(
       CommandSwerveDrivetrain drivetrain, TurretSubsystem turretSubsystem) {
-    SwerveDriveState driveState = drivetrain.getState();
     Pose2d currentPose = drivetrain.inputs.Pose;
     ChassisSpeeds currentSpeeds = drivetrain.inputs.Speeds;
     double currentTurretOmega = turretSubsystem.getOmega();
@@ -368,7 +366,9 @@ public class LaunchCalculator {
    * only active when isSlipping is true, confirmed by stator current drop + velocity spike on at
    * least SLIP_MODULE_COUNT_THRESHOLD modules.
    *
-   * @param driveState the drivebase's SwerveDriveState
+   * @param estimatedPose drivebase pose
+   * @param wheelSpeeds the speeds of the drivebase
+   * @param timestamp when the data from the drivebase was retrieved
    * @param turretSubsystem the turretSubsystem object
    * @param isSlipping whether wheel slip has been confirmed this cycle by motor signals
    * @return LaunchingParameters record holding all the target values

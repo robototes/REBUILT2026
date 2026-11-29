@@ -381,9 +381,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called periodically during autonomous. */
   @Override
-  public void autonomousPeriodic() {
-    supplyYawToAllLimelights();
-  }
+  public void autonomousPeriodic() {}
 
   @Override
   public void teleopInit() {
@@ -398,9 +396,7 @@ public class Robot extends LoggedRobot {
   }
 
   @Override
-  public void teleopPeriodic() {
-    supplyYawToAllLimelights();
-  }
+  public void teleopPeriodic() {}
 
   /** This function is called once when teleop mode is exited. */
   @Override
@@ -448,21 +444,6 @@ public class Robot extends LoggedRobot {
       LimelightHelpers.SetThrottle(limelightName, THROTTLE_OFF);
       // Limelight Use internal IMU + external IMU
       LimelightHelpers.SetIMUMode(limelightName, 0);
-    }
-  }
-
-  private void supplyYawToAllLimelights() {
-    if (subsystems.visionSubsystem != null && subsystems.drivebaseSubsystem != null) {
-      double heading = subsystems.drivebaseSubsystem.inputs.Pose.getRotation().getDegrees();
-      if (subsystems.visionSubsystem.limelightaOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_A, heading);
-      }
-      if (subsystems.visionSubsystem.limelightbOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_B, heading);
-      }
-      if (subsystems.visionSubsystem.limelightcOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_C, heading);
-      }
     }
   }
 
