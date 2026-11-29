@@ -37,6 +37,8 @@ public class VisionSubsystem extends SubsystemBase {
   private static final int CAM_A = 0;
   private static final int CAM_B = 1;
   private static final int CAM_C = 2;
+  private static final TagObservation[] EMPTY_FIDUCIALS = new TagObservation[0];
+  private static final PoseObservation[] EMPTY_POSES = new PoseObservation[0];
 
   public boolean limelightaOnline = false;
   public boolean limelightbOnline = false;
@@ -134,7 +136,8 @@ public class VisionSubsystem extends SubsystemBase {
    * measurements (not from hardware).
    */
   private static class CameraState {
-    double lastTimestampSeconds = 0;
+    double lastTimestampMT1 = 0;
+    double lastTimestampMT2 = 0;
     Pose2d lastPoseMT1 = null;
     Pose2d lastPoseMT2 = null;
   }
@@ -169,15 +172,18 @@ public class VisionSubsystem extends SubsystemBase {
     SmartDashboard.putData(robotField);
     rawVisionFieldObject = robotField.getObject("RawVision");
 
-    Logger.recordOutput("vision/limelight-a_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-b_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-c_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-a_Num targets", 0);
-    Logger.recordOutput("vision/limelight-b_Num targets", 0);
-    Logger.recordOutput("vision/limelight-c_Num targets", 0);
-    Logger.recordOutput("vision/limelight-a_time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-b_time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-c_time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-a/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-b/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-c/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-a/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-b/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-c/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-a/Num targets", 0);
+    Logger.recordOutput("vision/limelight-b/Num targets", 0);
+    Logger.recordOutput("vision/limelight-c/Num targets", 0);
+    Logger.recordOutput("vision/limelight-a/time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-b/time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-c/time since last reading", 0.0);
   }
 
   /** Must be called once per robot loop. */
@@ -193,11 +199,11 @@ public class VisionSubsystem extends SubsystemBase {
     // 2. Logic + outputs
     if (getDisableVision()) {
       for (String name : CAMERA_NAMES) {
-        Logger.recordOutput("/vision/" + name + "_rejectReason", "vision-disabled");
+        Logger.recordOutput("/vision/" + name + "/rejectReason", "vision-disabled");
         for (int i = 0; i < io.length; i++) {
           inputs[i].connected = false;
-          inputs[i].fiducials = new TagObservation[0];
-          inputs[i].poseObservations = new PoseObservation[0];
+          inputs[i].fiducials = EMPTY_FIDUCIALS;
+          inputs[i].poseObservations = EMPTY_POSES;
         }
       }
       return;
@@ -249,7 +255,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     if (observation == null || observation.tagCount() <= 0) return;
 
-    String cameraName = CAMERA_NAMES[cameraIndex];
+    String cameraName = CAMERA_NAMES[cameraIndex] + "/";
     CameraState state = cameraStates[cameraIndex];
     boolean isMegaTag2 = observation.type() == PoseObservationType.MEGATAG_2;
     Pose3d pose3d = observation.pose();
@@ -258,8 +264,8 @@ public class VisionSubsystem extends SubsystemBase {
     Logger.recordOutput(RAW_POSE_KEYS[cameraIndex] + (isMegaTag2 ? "_MT2" : "_MT1"), pose3d);
 
     Pose2d visionPose2d = pose3d.toPose2d();
-    if (timestamp == state.lastTimestampSeconds) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "stale-timestamp");
+    if (timestamp == (isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1)) {
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "stale-timestamp", isMegaTag2);
       return;
     }
 
@@ -272,26 +278,33 @@ public class VisionSubsystem extends SubsystemBase {
             pose3d.getRotation().getY(),
             Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
         || (lastFieldPose != null && lastFieldPose.equals(visionPose2d))) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "impossible-rotation or height");
+      publishDiagnostics(
+          observation, visionPose2d, cameraIndex, "impossible-rotation or height", isMegaTag2);
       return;
     }
 
     if (!isPoseOnField(visionPose2d)) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "off-field");
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "off-field", isMegaTag2);
       return;
     }
 
     Pose2d lastVisionPose = isMegaTag2 ? state.lastPoseMT2 : state.lastPoseMT1;
     if (!isVelocityPlausible(
-        visionPose2d, timestamp, lastVisionPose, state.lastTimestampSeconds, underDefense)) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "velocity-implausible");
+        visionPose2d,
+        timestamp,
+        lastVisionPose,
+        isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1,
+        underDefense)) {
+      publishDiagnostics(
+          observation, visionPose2d, cameraIndex, "velocity-implausible", isMegaTag2);
       return;
     }
 
     double spread = getMultiTagSpread(fiducials, pose3d, AllianceUtils.FIELD_LAYOUT);
     if (spread > VisionConstants.SPREAD_REJECT) {
-      Logger.recordOutput("vision/" + cameraName + "_tagSpread", spread);
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "inter-tag-inconsistent");
+      Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
+      publishDiagnostics(
+          observation, visionPose2d, cameraIndex, "inter-tag-inconsistent", isMegaTag2);
       return;
     }
 
@@ -308,7 +321,7 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     if (stdDevs.get(0, 0) >= Double.MAX_VALUE) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "ambiguity-or-range");
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "ambiguity-or-range", isMegaTag2);
       return;
     }
 
@@ -336,10 +349,11 @@ public class VisionSubsystem extends SubsystemBase {
 
     if (isMegaTag2) {
       state.lastPoseMT2 = visionPose2d;
+      state.lastTimestampMT2 = timestamp;
     } else {
       state.lastPoseMT1 = visionPose2d;
+      state.lastTimestampMT1 = timestamp;
     }
-    state.lastTimestampSeconds = timestamp;
 
     if (timestamp >= lastTimestampSeconds) {
       Logger.recordOutput("vision/fieldPose3d", pose3d);
@@ -348,8 +362,8 @@ public class VisionSubsystem extends SubsystemBase {
       lastTimestampSeconds = timestamp;
     }
 
-    Logger.recordOutput("vision/" + cameraName + "_tagSpread", spread);
-    publishDiagnostics(observation, visionPose2d, cameraIndex, "none");
+    Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
+    publishDiagnostics(observation, visionPose2d, cameraIndex, "none", isMegaTag2);
   }
 
   private boolean isUnderDefense(VisionPoseTracking visionPoseTracking) {
@@ -469,7 +483,7 @@ public class VisionSubsystem extends SubsystemBase {
             && isPoseOnField(visionPose);
     if (odomOffField && visionTrusted) {
       drivetrain.resetTranslation(visionPose.getTranslation());
-      Logger.recordOutput("vision/" + cameraName + "_rejectReason", "odometry-reset");
+      Logger.recordOutput("vision/" + cameraName + "/rejectReason", "odometry-reset");
     }
   }
 
@@ -502,8 +516,8 @@ public class VisionSubsystem extends SubsystemBase {
             ? Double.MAX_VALUE
             : VisionConstants.STD_DEVS_MT1_THETA * ambiguityInflation;
 
-    Logger.recordOutput("vision/" + cameraName + " Mt1 STD xy", xy);
-    Logger.recordOutput("vision/" + cameraName + " Mt1 STD theta", theta);
+    Logger.recordOutput("vision/" + cameraName + " MT1 STD xy", xy);
+    Logger.recordOutput("vision/" + cameraName + " MT1 STD theta", theta);
     return VecBuilder.fill(xy, xy, theta);
   }
 
@@ -532,7 +546,7 @@ public class VisionSubsystem extends SubsystemBase {
             / Math.sqrt(harmonicSum)
             * ambiguityInflation;
 
-    Logger.recordOutput("vision/" + cameraName + " Mt2 STD xy", xy);
+    Logger.recordOutput("vision/" + cameraName + " MT2 STD xy", xy);
     // θ = MAX_VALUE: heading comes from gyro, not vision
     return VecBuilder.fill(xy, xy, Double.MAX_VALUE);
   }
@@ -560,17 +574,27 @@ public class VisionSubsystem extends SubsystemBase {
   }
 
   private void publishDiagnostics(
-      PoseObservation observation, Pose2d visionPose2d, int cameraIndex, String rejectionReason) {
+      PoseObservation observation,
+      Pose2d visionPose2d,
+      int cameraIndex,
+      String rejectionReason,
+      boolean isMT2) {
     if (observation.timestamp() >= lastTimestampSeconds) {
-      String cameraName = CAMERA_NAMES[cameraIndex];
-      Logger.recordOutput("vision/" + cameraName + "_rejectReason", rejectionReason);
+      String cameraName = CAMERA_NAMES[cameraIndex] + "/";
+      Logger.recordOutput("vision/" + cameraName + "rejectReason", rejectionReason);
       Logger.recordOutput(
-          "vision/" + cameraName + "_visionError",
+          "vision/" + cameraName + "visionError",
           getVisionPoseError(visionPose2d, observation.timestamp()));
-      Logger.recordOutput(
-          "vision/" + cameraName + "_Last timestamp",
-          cameraStates[cameraIndex].lastTimestampSeconds);
-      Logger.recordOutput("vision/" + cameraName + "_Num targets", observation.tagCount());
+      if (isMT2) {
+        Logger.recordOutput(
+            "vision/" + cameraName + "Last timestampMT2",
+            cameraStates[cameraIndex].lastTimestampMT2);
+      } else {
+        Logger.recordOutput(
+            "vision/" + cameraName + "Last timestampMT1",
+            cameraStates[cameraIndex].lastTimestampMT1);
+      }
+      Logger.recordOutput("vision/" + cameraName + "Num targets", observation.tagCount());
     }
   }
 

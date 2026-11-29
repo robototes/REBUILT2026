@@ -6,8 +6,6 @@ import edu.wpi.first.wpilibj.Timer;
 import frc.robot.util.BetterPoseEstimate;
 import frc.robot.util.LLCamera;
 import frc.robot.util.LimelightHelpers.RawFiducial;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Real-hardware implementation of {@link VisionIO} for a Limelight. This is the only place that
@@ -38,40 +36,47 @@ public class VisionIOLimelight implements VisionIO {
     }
 
     RawFiducial[] rawFiducials = camera.getRawFiducials();
-    if (rawFiducials == null) {
+    if (rawFiducials == null || rawFiducials.length == 0) {
       inputs.fiducials = NO_FIDUCIALS;
+    } else {
+      TagObservation[] fiducials = new TagObservation[rawFiducials.length];
+      for (int i = 0; i < rawFiducials.length; i++) {
+        RawFiducial rf = rawFiducials[i];
+        fiducials[i] = new TagObservation(rf.id, rf.ambiguity, rf.distToCamera, rf.distToRobot);
+      }
+      inputs.fiducials = fiducials;
+    }
+
+    BetterPoseEstimate mt1 = camera.getBetterPoseEstimate();
+    BetterPoseEstimate mt2 = camera.getPoseEstimateMegatag2();
+    boolean hasMt1 = mt1 != null && mt1.tagCount > 0;
+    boolean hasMt2 = mt2 != null && mt2.tagCount > 0;
+
+    if (hasMt1 && hasMt2) {
+      inputs.poseObservations = new PoseObservation[] {toObservation(mt1), toObservation(mt2)};
+    } else if (hasMt1) {
+      inputs.poseObservations = new PoseObservation[] {toObservation(mt1)};
+    } else if (hasMt2) {
+      inputs.poseObservations = new PoseObservation[] {toObservation(mt2)};
+    } else {
       inputs.poseObservations = NO_POSES;
-      return;
     }
-
-    TagObservation[] fiducials = new TagObservation[rawFiducials.length];
-    for (int i = 0; i < rawFiducials.length; i++) {
-      RawFiducial rf = rawFiducials[i];
-      fiducials[i] = new TagObservation(rf.id, rf.ambiguity, rf.distToCamera, rf.distToRobot);
-    }
-    inputs.fiducials = fiducials;
-
-    List<PoseObservation> observations = new ArrayList<>(2);
-    addIfValid(observations, camera.getBetterPoseEstimate());
-    addIfValid(observations, camera.getPoseEstimateMegatag2());
-    inputs.poseObservations = observations.toArray(new PoseObservation[0]);
-  }
-
-  private static void addIfValid(List<PoseObservation> list, BetterPoseEstimate estimate) {
-    if (estimate == null || estimate.tagCount <= 0) return;
-    list.add(
-        new PoseObservation(
-            estimate.timestampSeconds,
-            estimate.pose3d,
-            estimate.tagCount,
-            estimate.avgTagDist,
-            estimate.isMegaTag2 ? PoseObservationType.MEGATAG_2 : PoseObservationType.MEGATAG_1));
   }
 
   private boolean isOnline() {
     long lastChange = table.getEntry("hb").getLastChange();
     if (lastChange == 0) return false;
+    // milliseconds to seconds
     double lastChangeSecs = lastChange / 1_000_000.0;
     return (Timer.getFPGATimestamp() - lastChangeSecs) < STALENESS_THRESHOLD;
+  }
+
+  private static PoseObservation toObservation(BetterPoseEstimate estimate) {
+    return new PoseObservation(
+        estimate.timestampSeconds,
+        estimate.pose3d,
+        estimate.tagCount,
+        estimate.avgTagDist,
+        estimate.isMegaTag2 ? PoseObservationType.MEGATAG_2 : PoseObservationType.MEGATAG_1);
   }
 }
