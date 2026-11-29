@@ -317,11 +317,13 @@ public class Autos {
     if (autoMirror.get()) {
       path.mirror();
     }
+    // TODO Raw heading may not be the right thing to use as a module direction for comparision
     if (path.getInitialModuleDirection() != systems.drivebaseSubsystem.getState().RawHeading) {
       return Commands.runOnce(
           () ->
               new SwerveRequest.PointWheelsAt()
-                  .withModuleDirection(path.getInitialModuleDirection()), systems.drivebaseSubsystem);
+                  .withModuleDirection(path.getInitialModuleDirection()),
+          systems.drivebaseSubsystem);
     }
 
     return Commands.none();
