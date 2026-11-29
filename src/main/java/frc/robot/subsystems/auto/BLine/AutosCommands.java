@@ -7,10 +7,12 @@ import frc.robot.Controls;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.subsystems.intake.IntakeSubsystem.IntakeMode;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AutosCommands {
   public static Command bLineLaunching;
   public static Command bLineSimLaunching;
+  public static AtomicBoolean shouldSOTM = new AtomicBoolean(false);
 
   public static Command intakeCommand() {
 
@@ -74,5 +76,12 @@ public class AutosCommands {
 
       CommandScheduler.getInstance().cancel(bLineLaunching);
     }
+  }
+
+  public static Command SOTM(Subsystems s) {
+
+    return Commands.waitUntil(shouldSOTM::get)
+        .andThen(launcherCommand(s))
+        .until(() -> !shouldSOTM.get());
   }
 }

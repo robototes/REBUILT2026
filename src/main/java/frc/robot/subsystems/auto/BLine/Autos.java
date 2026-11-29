@@ -19,6 +19,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
 import frc.robot.Subsystems;
+import frc.robot.lib.BLine.BLineCommands;
 import frc.robot.lib.BLine.FollowPath;
 import frc.robot.lib.BLine.Path;
 import frc.robot.lib.BLine.Path.PathElement;
@@ -81,18 +82,23 @@ public class Autos {
                 new PIDController(5.0, 0.0, 0.0),
                 new PIDController(2.0, 0.0, 0.0))
             .withDefaultShouldFlip()
-            .withShouldMirror(() -> autoMirror.get());
+            .withShouldMirror(() -> autoMirror.get())
+            .withTRatioBasedTranslationHandoffs(
+                true); // T Ratio checks if PROJECTED progress will reach target OR if it is within
+    // the tolerance as a finish condition
     registerAutos();
     return builder;
   }
 
   public void init(Subsystems s) {
-
+    // TODO add AdvantageScope logging at some point
     systems = s;
 
     initializePaths();
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
     FollowPath.registerEventTrigger("shoot", AutosCommands.launcherCommand(5, s));
+    FollowPath.registerEventTrigger("SOTMOn", () -> AutosCommands.shouldSOTM.set(true));
+    FollowPath.registerEventTrigger("SOTMOff", () -> AutosCommands.shouldSOTM.set(false));
   }
 
   public void configure(Subsystems s) {
@@ -327,5 +333,18 @@ public class Autos {
     }
 
     return Commands.none();
+  }
+
+  // TODO UNTESTED POSSIBLE PARALLEL RUN SHOOTER WITH PATH
+
+  // Needs to call "SOTMOn" and "SOTMOff" for anything to actually happen in the deadline
+  public Command runWithPath(Path path) {
+    return BLineCommands.sequence(
+            Commands.runOnce(() -> AutosCommands.shouldSOTM.set(false)),
+            BLineCommands.deadline(
+                getFollowPath(
+                    path, true), // true if first path of auto, otherwise false as arguement
+                AutosCommands.SOTM(systems)))
+        .finallyDo(interrupted -> AutosCommands.shouldSOTM.set(false));
   }
 }
