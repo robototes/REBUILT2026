@@ -63,7 +63,6 @@ public class Autos {
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
   private final Field2d field = new Field2d();
 
-  public Supplier<Pose2d> TRENCH_START_LEFT;
 
   // ============= CONFIGURATION =============
 
@@ -124,7 +123,7 @@ public class Autos {
     pathsMap.put("Default Auto", List.of(Path3));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
-    TRENCH_START_LEFT = AllianceFlipUtil.flipped(Path1.getStartPose());
+
 
     pathsInitialized = true;
   }
