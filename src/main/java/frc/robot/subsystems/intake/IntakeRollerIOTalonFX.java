@@ -1,6 +1,7 @@
 package frc.robot.subsystems.intake;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import edu.wpi.first.units.measure.AngularVelocity;
@@ -56,9 +57,10 @@ public class IntakeRollerIOTalonFX implements IntakeIO {
     rightRoller.optimizeBusUtilization();
 
     var refresher = StatusSignalRefresher.getInstance();
-    refresher.addStatusSignals(leftSignals);
-    refresher.addStatusSignals(rightSignals);
-    refresher.addStatusSignals(12, rollerLeftTemp, rollerRightTemp); // ~4 Hz
+    refresher.addStatusSignals(CANBus.roboRIO().toString(), leftSignals);
+    refresher.addStatusSignals(CANBus.roboRIO().toString(), rightSignals);
+    refresher.addStatusSignals(
+        CANBus.roboRIO().toString(), 12, rollerLeftTemp, rollerRightTemp); // ~4 Hz
   }
 
   @Override

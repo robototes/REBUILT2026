@@ -130,6 +130,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     if (Utils.isSimulation()) {
       startSimThread();
     }
+    register();
     io = new DrivebaseIOCTRE(this);
     inputs = new DrivebaseIOInputsAutoLogged();
   }
@@ -153,7 +154,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     if (Utils.isSimulation()) {
       startSimThread();
     }
-
+    register();
     io = new DrivebaseIOCTRE(this);
     inputs = new DrivebaseIOInputsAutoLogged();
   }
@@ -188,7 +189,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     if (Utils.isSimulation()) {
       startSimThread();
     }
-
+    register();
     io = new DrivebaseIOCTRE(this);
     inputs = new DrivebaseIOInputsAutoLogged();
   }
@@ -338,14 +339,12 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   @Override
   public void resetPose(Pose2d pose) {
     super.resetPose(pose);
-    io.updateInputs(inputs, getState());
-    Logger.processInputs("Drivebase", inputs);
+    inputs.Pose = pose;
   }
 
   @Override
   public void resetTranslation(Translation2d pose) {
     super.resetTranslation(pose);
-    io.updateInputs(inputs, getState());
-    Logger.processInputs("Drivebase", inputs);
+    inputs.Pose = new Pose2d(pose, inputs.Pose.getRotation());
   }
 }

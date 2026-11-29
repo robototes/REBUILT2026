@@ -8,6 +8,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Temperature;
+import frc.robot.generated.CompTunerConstants;
 import frc.robot.util.StatusSignalRefresher;
 import java.util.Objects;
 
@@ -45,8 +46,10 @@ public class DrivebaseIOCTRE implements DrivebaseIO {
       BaseStatusSignal.setUpdateFrequencyForAll(50, driveSupply[i], driveStator[i], steerStator[i]);
       BaseStatusSignal.setUpdateFrequencyForAll(4, driveTemp[i]);
 
-      refresher.addStatusSignals(driveSupply[i], driveStator[i], steerStator[i]);
-      refresher.addStatusSignals(12, driveTemp[i]); // every 12 loops ~ 4 Hz
+      refresher.addStatusSignals(
+          CompTunerConstants.kCANBus.toString(), driveSupply[i], driveStator[i], steerStator[i]);
+      refresher.addStatusSignals(
+          CompTunerConstants.kCANBus.toString(), 12, driveTemp[i]); // every 12 loops ~ 4 Hz
     }
 
     optimizeBusUtilization(n);

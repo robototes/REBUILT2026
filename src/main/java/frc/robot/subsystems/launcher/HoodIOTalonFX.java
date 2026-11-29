@@ -1,6 +1,7 @@
 package frc.robot.subsystems.launcher;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import edu.wpi.first.units.measure.Angle;
@@ -29,8 +30,12 @@ public class HoodIOTalonFX implements HoodIO {
     hoodMotor.optimizeBusUtilization();
 
     var refresher = StatusSignalRefresher.getInstance();
-    refresher.addStatusSignals(hoodMotorPosition, hoodMotorStatorCurrent, hoodMotorSupplyCurrent);
-    refresher.addStatusSignals(12, hoodMotorTemp); // ~4 Hz
+    refresher.addStatusSignals(
+        CANBus.roboRIO().toString(),
+        hoodMotorPosition,
+        hoodMotorStatorCurrent,
+        hoodMotorSupplyCurrent);
+    refresher.addStatusSignals(CANBus.roboRIO().toString(), 12, hoodMotorTemp); // ~4 Hz
   }
 
   @Override
