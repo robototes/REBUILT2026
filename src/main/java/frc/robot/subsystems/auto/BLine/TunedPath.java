@@ -1,4 +1,3 @@
-
 package frc.robot.subsystems.auto.BLine;
 
 import frc.robot.lib.BLine.Path;
@@ -6,8 +5,8 @@ import frc.robot.lib.BLine.Path;
 /**
  * Extends the BLine Path class with additional autonomous configuration.
  *
- * Stores an underlying BLine path alongside a handoff threshold, allowing
- * individual autonomous paths to have their own handoff settings.
+ * <p>Stores an underlying BLine path alongside a handoff threshold, allowing individual autonomous
+ * paths to have their own handoff settings.
  */
 public class TunedPath extends Path {
 
@@ -20,7 +19,7 @@ public class TunedPath extends Path {
   /**
    * Constructs a TunedPath with a specified handoff threshold.
    *
-   * Loads the requested BLine path and associates it with the provided threshold.
+   * <p>Loads the requested BLine path and associates it with the provided threshold.
    *
    * @param path Name of the BLine path to load.
    * @param threshold Handoff threshold in meters.
@@ -54,7 +53,7 @@ public class TunedPath extends Path {
   /**
    * Factory method for creating a TunedPath with a custom handoff threshold.
    *
-   * Provides a convenient alternative to explicitly calling the constructor.
+   * <p>Provides a convenient alternative to explicitly calling the constructor.
    *
    * @param path Name of the BLine path to load.
    * @param threshold Handoff threshold in meters.
@@ -67,8 +66,7 @@ public class TunedPath extends Path {
   /**
    * Retrieves the underlying BLine Path stored inside this TunedPath.
    *
-   * Useful when passing the path to methods that expect a regular Path
-   * instead of a TunedPath.
+   * <p>Useful when passing the path to methods that expect a regular Path instead of a TunedPath.
    *
    * @param instance TunedPath containing the underlying path.
    * @return The underlying BLine Path.

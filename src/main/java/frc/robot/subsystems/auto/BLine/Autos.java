@@ -1,4 +1,3 @@
-
 package frc.robot.subsystems.auto.BLine;
 
 import static edu.wpi.first.units.Units.Meters;
@@ -30,15 +29,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 /**
  * Manages autonomous path initialization, registration, selection, and execution.
  *
- * <p>Connects BLine paths to the autonomous chooser and constructs commands for
- * following paths, resetting robot pose, and coordinating autonomous actions.
+ * <p>Connects BLine paths to the autonomous chooser and constructs commands for following paths,
+ * resetting robot pose, and coordinating autonomous actions.
  */
 public class Autos {
 
@@ -102,14 +100,13 @@ public class Autos {
   /** Field visualization used to display autonomous path information. */
   private final Field2d field = new Field2d();
 
-
   // ============= CONFIGURATION =============
 
   /**
    * Creates and configures a BLine path builder for the robot's drivetrain.
    *
-   * <p>Configures the drivetrain state suppliers, output method, PID controllers,
-   * alliance flipping, mirroring, and translation handoff behavior.
+   * <p>Configures the drivetrain state suppliers, output method, PID controllers, alliance
+   * flipping, mirroring, and translation handoff behavior.
    *
    * <p>Also calls {@link #registerAutos()} to register the available autonomous routines.
    *
@@ -143,8 +140,8 @@ public class Autos {
   /**
    * Initializes the autonomous system using the provided robot subsystems.
    *
-   * <p>Initializes paths and registers event triggers that allow BLine paths
-   * to activate mechanisms such as the intake and launcher.
+   * <p>Initializes paths and registers event triggers that allow BLine paths to activate mechanisms
+   * such as the intake and launcher.
    *
    * @param s the robot subsystems
    */
@@ -162,8 +159,8 @@ public class Autos {
   /**
    * Configures the path builders used to generate autonomous path commands.
    *
-   * <p>The regular builder resets the robot's pose when starting a path.
-   * The no-reset builder leaves the current robot pose unchanged.
+   * <p>The regular builder resets the robot's pose when starting a path. The no-reset builder
+   * leaves the current robot pose unchanged.
    *
    * @param s the robot subsystems
    */
@@ -189,8 +186,8 @@ public class Autos {
   /**
    * Initializes the available BLine paths and associates them with autonomous routines.
    *
-   * <p>Each autonomous name is mapped to its corresponding list of paths.
-   * This method only performs initialization once.
+   * <p>Each autonomous name is mapped to its corresponding list of paths. This method only performs
+   * initialization once.
    */
   public void initializePaths() {
 
@@ -200,9 +197,7 @@ public class Autos {
     pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
     pathsMap.put("Default Auto", List.of(Path3));
 
-
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
-
 
     pathsInitialized = true;
   }
@@ -296,8 +291,8 @@ public class Autos {
   /**
    * Registers the autonomous commands available in the chooser.
    *
-   * <p>Each routine is built as a command sequence that can orient the modules,
-   * wait for the configured delay, follow its paths, and operate the launcher.
+   * <p>Each routine is built as a command sequence that can orient the modules, wait for the
+   * configured delay, follow its paths, and operate the launcher.
    *
    * <p>Registration is performed only once.
    */
@@ -360,8 +355,8 @@ public class Autos {
   }
 
   /**
-   * Returns the selected autonomous starting pose in blue-field coordinates,
-   * with the configured mirror setting applied.
+   * Returns the selected autonomous starting pose in blue-field coordinates, with the configured
+   * mirror setting applied.
    *
    * <p>GroundTruthSim applies the alliance flip when cycling reset positions.
    *
@@ -374,8 +369,8 @@ public class Autos {
   /**
    * Returns the selected autonomous starting pose with the alliance transformation applied.
    *
-   * <p>Matches BLine's flip-then-mirror order for the actual autonomous start.
-   * Use this pose before the path command performs its own pose reset.
+   * <p>Matches BLine's flip-then-mirror order for the actual autonomous start. Use this pose before
+   * the path command performs its own pose reset.
    *
    * @return the starting pose after alliance flipping and optional mirroring
    */
@@ -386,9 +381,9 @@ public class Autos {
   /**
    * Calculates the selected autonomous starting pose after applying the requested transforms.
    *
-   * <p>Creates a copy of the selected path so the original path is not modified.
-   * Alliance flipping is applied first when requested, followed by mirroring
-   * when the mirrored-auto setting is enabled.
+   * <p>Creates a copy of the selected path so the original path is not modified. Alliance flipping
+   * is applied first when requested, followed by mirroring when the mirrored-auto setting is
+   * enabled.
    *
    * @param flipForAlliance whether to apply the alliance flip
    * @return the transformed starting pose
@@ -442,8 +437,8 @@ public class Autos {
   /**
    * Builds a command for following a path.
    *
-   * <p>If the autonomous subsystems or either path builder has not been configured,
-   * an empty command is returned.
+   * <p>If the autonomous subsystems or either path builder has not been configured, an empty
+   * command is returned.
    *
    * @param path the path to follow
    * @param resetPose whether the robot's pose should be reset when following the path
@@ -477,11 +472,11 @@ public class Autos {
   }
 
   /**
-   * Creates a path-following command that ends when the remaining path distance
-   * becomes less than the specified threshold.
+   * Creates a path-following command that ends when the remaining path distance becomes less than
+   * the specified threshold.
    *
-   * <p>The path command races against a wait-until command, so whichever finishes
-   * first ends the combined command.
+   * <p>The path command races against a wait-until command, so whichever finishes first ends the
+   * combined command.
    *
    * @param path the path to follow
    * @param threshold the remaining-distance threshold that ends the command
@@ -497,8 +492,8 @@ public class Autos {
   }
 
   /**
-   * Creates a path-following command from a TunedPath that ends when the remaining
-   * path distance becomes less than the specified threshold.
+   * Creates a path-following command from a TunedPath that ends when the remaining path distance
+   * becomes less than the specified threshold.
    *
    * @param path the tuned path to follow
    * @param threshold the remaining-distance threshold that ends the command
@@ -526,15 +521,15 @@ public class Autos {
   // Drivetrain method names below are team-specific placeholders.
 
   /**
-   * Creates a command that points the drivetrain modules toward the initial
-   * module direction of the selected path.
+   * Creates a command that points the drivetrain modules toward the initial module direction of the
+   * selected path.
    *
-   * <p>Applies alliance flipping and optional mirroring to a copy of the path
-   * before determining the direction.
+   * <p>Applies alliance flipping and optional mirroring to a copy of the path before determining
+   * the direction.
    *
    * @param selectedPath the path whose initial module direction should be used
-   * @return a command that points the modules, or an empty command if the
-   *     current heading already matches the requested direction
+   * @return a command that points the modules, or an empty command if the current heading already
+   *     matches the requested direction
    */
   public Command orientModules(Path selectedPath) {
 
@@ -557,24 +552,21 @@ public class Autos {
     return Commands.none();
   }
 
-  // TODO UNTESTED POSSIBLE PARALLEL RUN SHOOTER WITH PATH
-
-  // Needs to call "SOTMOn" and "SOTMOff" for anything to actually happen in the deadline
-
   /**
    * Runs a path-following command alongside the shoot-on-the-move command.
    *
-   * <p>Resets the SOTM flag before starting, runs the path as the deadline,
-   * and runs the launcher command in parallel through the deadline group.
-   * The flag is reset again when the combined command ends or is interrupted.
+   * <p>Resets the SOTM flag before starting, runs the path as the deadline, and runs the launcher
+   * command in parallel through the deadline group. The flag is reset again when the combined
+   * command ends or is interrupted.
    *
-   * <p>The path's event markers must activate the "SOTMOn" and "SOTMOff"
-   * triggers for the launcher behavior to run as intended.
+   * <p>The path's event markers must activate the "SOTMOn" and "SOTMOff" triggers for the launcher
+   * behavior to run as intended.
    *
    * @param path the path to follow
+   * @param command the command to run parallel to the @param path path
    * @return the combined path-following and shoot-on-the-move command
    */
-  public Command runWithPath(Path path) {
+  public Command runWithPath(Path path, Command command) {
     return BLineCommands.sequence(
             Commands.runOnce(() -> AutosCommands.shouldSOTM.set(false)),
             BLineCommands.deadline(

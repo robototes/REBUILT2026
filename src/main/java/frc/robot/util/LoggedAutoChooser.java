@@ -1,4 +1,3 @@
-
 package frc.robot.util;
 
 import choreo.auto.AutoChooser;
@@ -15,11 +14,11 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 /**
  * A replacement for Choreo's {@link choreo.auto.AutoChooser} that works with AdvantageKit.
  *
- * Allows autonomous commands and routines to be registered and selected through
- * an AdvantageKit dashboard chooser.
+ * <p>Allows autonomous commands and routines to be registered and selected through an AdvantageKit
+ * dashboard chooser.
  *
- * Maintains the currently selected autonomous command and refreshes it when
- * the Driver Station alliance changes while the robot is disabled.
+ * <p>Maintains the currently selected autonomous command and refreshes it when the Driver Station
+ * alliance changes while the robot is disabled.
  */
 public class LoggedAutoChooser {
 
@@ -32,8 +31,8 @@ public class LoggedAutoChooser {
   /**
    * Stores autonomous option names and their corresponding command suppliers.
    *
-   * Suppliers allow commands to be created when an option is selected,
-   * rather than storing a single preconstructed command.
+   * <p>Suppliers allow commands to be created when an option is selected, rather than storing a
+   * single preconstructed command.
    */
   private final HashMap<String, Supplier<Command>> choices = new HashMap<>();
 
@@ -46,11 +45,11 @@ public class LoggedAutoChooser {
   /**
    * Constructs and initializes the autonomous chooser.
    *
-   * Creates the AdvantageKit dashboard chooser, registers its selection-change
-   * callback, and establishes a trigger to refresh the selected command whenever
-   * the Driver Station alliance changes while the robot is disabled.
+   * <p>Creates the AdvantageKit dashboard chooser, registers its selection-change callback, and
+   * establishes a trigger to refresh the selected command whenever the Driver Station alliance
+   * changes while the robot is disabled.
    *
-   * Also registers the default autonomous option, which executes no commands.
+   * <p>Also registers the default autonomous option, which executes no commands.
    *
    * @param name Name displayed for the autonomous chooser on the dashboard.
    */
@@ -75,14 +74,14 @@ public class LoggedAutoChooser {
   /**
    * Updates the currently selected autonomous command.
    *
-   * Called whenever the dashboard selection changes or the Driver Station
-   * alliance changes while disabled.
+   * <p>Called whenever the dashboard selection changes or the Driver Station alliance changes while
+   * disabled.
    *
-   * Looks up the selected option in the registered choices map and retrieves
-   * its corresponding command using the stored supplier.
+   * <p>Looks up the selected option in the registered choices map and retrieves its corresponding
+   * command using the stored supplier.
    *
-   * If the selection is null or has no registered supplier, an empty command
-   * is selected instead.
+   * <p>If the selection is null or has no registered supplier, an empty command is selected
+   * instead.
    *
    * @param option Name of the autonomous option selected on the dashboard.
    */
@@ -114,11 +113,10 @@ public class LoggedAutoChooser {
   /**
    * Adds a Command to the autonomous chooser.
    *
-   * Associates an option name with a supplier that creates its corresponding
-   * autonomous command. The option is then made available on the dashboard.
+   * <p>Associates an option name with a supplier that creates its corresponding autonomous command.
+   * The option is then made available on the dashboard.
    *
-   * Returns this instance to allow multiple options to be registered through
-   * method chaining.
+   * <p>Returns this instance to allow multiple options to be registered through method chaining.
    *
    * @param name Display name of the autonomous option.
    * @param commandSupplier Supplier responsible for creating the autonomous command.
@@ -134,11 +132,10 @@ public class LoggedAutoChooser {
   /**
    * Adds a Choreo AutoRoutine to the autonomous chooser.
    *
-   * Converts the supplied AutoRoutine into a WPILib Command and registers it
-   * using addCmd().
+   * <p>Converts the supplied AutoRoutine into a WPILib Command and registers it using addCmd().
    *
-   * This provides a convenient way to register Choreo routines without
-   * manually converting them into commands.
+   * <p>This provides a convenient way to register Choreo routines without manually converting them
+   * into commands.
    *
    * @param name Display name of the autonomous routine.
    * @param routineSupplier Supplier responsible for creating the AutoRoutine.
@@ -153,7 +150,7 @@ public class LoggedAutoChooser {
   /**
    * Returns the command associated with the currently selected autonomous option.
    *
-   * The returned command is the one most recently constructed by onChange().
+   * <p>The returned command is the one most recently constructed by onChange().
    *
    * @return Currently selected autonomous command.
    * @see choreo.auto.AutoChooser#selectedCommand
@@ -165,8 +162,8 @@ public class LoggedAutoChooser {
   /**
    * Returns the name of the currently selected dashboard option.
    *
-   * Unlike selectedCommand(), this returns the option's name rather than
-   * its associated WPILib Command.
+   * <p>Unlike selectedCommand(), this returns the option's name rather than its associated WPILib
+   * Command.
    *
    * @return Name of the selected autonomous option.
    */
@@ -177,8 +174,8 @@ public class LoggedAutoChooser {
   /**
    * Returns the underlying AdvantageKit dashboard chooser.
    *
-   * Provides direct access to the LoggedDashboardChooser in case additional
-   * dashboard chooser functionality is needed.
+   * <p>Provides direct access to the LoggedDashboardChooser in case additional dashboard chooser
+   * functionality is needed.
    *
    * @return The underlying LoggedDashboardChooser instance.
    */
@@ -189,11 +186,10 @@ public class LoggedAutoChooser {
   /**
    * Creates a deferred command that schedules the currently selected auto routine.
    *
-   * Uses deferredProxy() so the selected autonomous command is retrieved
-   * when this command is initialized, rather than when this method is called.
+   * <p>Uses deferredProxy() so the selected autonomous command is retrieved when this command is
+   * initialized, rather than when this method is called.
    *
-   * Useful when the autonomous selection may change before the command
-   * is actually scheduled.
+   * <p>Useful when the autonomous selection may change before the command is actually scheduled.
    *
    * @return A deferred command that runs the currently selected autonomous routine.
    * @see AutoChooser#selectedCommandScheduler

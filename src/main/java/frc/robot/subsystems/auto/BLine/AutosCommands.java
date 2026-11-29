@@ -1,4 +1,3 @@
-
 package frc.robot.subsystems.auto.BLine;
 
 import edu.wpi.first.wpilibj2.command.Command;
@@ -13,11 +12,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Contains reusable commands for controlling robot mechanisms during autonomous.
  *
- * Provides commands for intake operation, launcher operation, launcher stowing,
- * climbing, and shooting on the move (SOTM).
+ * <p>Provides commands for intake operation, launcher operation, launcher stowing, climbing, and
+ * shooting on the move (SOTM).
  *
- * These commands can be used independently or combined with BLine autonomous
- * paths and event markers.
+ * <p>These commands can be used independently or combined with BLine autonomous paths and event
+ * markers.
  */
 public class AutosCommands {
 
@@ -30,16 +29,16 @@ public class AutosCommands {
   /**
    * Determines whether shooting on the move (SOTM) should currently be active.
    *
-   * This flag allows autonomous path event markers to enable or disable
-   * launcher operation without directly scheduling the launcher command.
+   * <p>This flag allows autonomous path event markers to enable or disable launcher operation
+   * without directly scheduling the launcher command.
    */
   public static AtomicBoolean shouldSOTM = new AtomicBoolean(false);
 
   /**
    * Creates a one-time command that switches the intake into INTAKE mode.
    *
-   * Intended for use as an autonomous event marker when the robot reaches
-   * a designated position along a BLine path.
+   * <p>Intended for use as an autonomous event marker when the robot reaches a designated position
+   * along a BLine path.
    *
    * @return Command that sets the intake mode to INTAKE when executed.
    */
@@ -52,15 +51,15 @@ public class AutosCommands {
   /**
    * Creates a timed autonomous launcher command.
    *
-   * Runs launcher aiming and flywheel fuel-check initialization in parallel.
-   * The indexer waits until the launcher reaches its target before feeding fuel.
+   * <p>Runs launcher aiming and flywheel fuel-check initialization in parallel. The indexer waits
+   * until the launcher reaches its target before feeding fuel.
    *
-   * Once the specified timeout expires, the launcher is commanded to stow.
+   * <p>Once the specified timeout expires, the launcher is commanded to stow.
    *
    * @param timeout Maximum execution time in seconds.
    * @param s Robot subsystems required for launcher operation.
-   * @return Timed launcher command, or an empty command if the robot is
-   *         in simulation or the subsystem container is null.
+   * @return Timed launcher command, or an empty command if the robot is in simulation or the
+   *     subsystem container is null.
    */
   public static Command launcherCommand(double timeout, Subsystems s) {
 
@@ -82,15 +81,15 @@ public class AutosCommands {
   /**
    * Creates an autonomous launcher command without a timeout.
    *
-   * Runs launcher aiming and flywheel fuel-check initialization in parallel.
-   * The indexer begins feeding fuel once the launcher reaches its target.
+   * <p>Runs launcher aiming and flywheel fuel-check initialization in parallel. The indexer begins
+   * feeding fuel once the launcher reaches its target.
    *
-   * Unlike the timed overload, this command does not automatically stow
-   * the launcher after a specified duration.
+   * <p>Unlike the timed overload, this command does not automatically stow the launcher after a
+   * specified duration.
    *
    * @param s Robot subsystems required for launcher operation.
-   * @return Unlimited launcher command, or an empty command if the launcher
-   *         or flywheel subsystem is unavailable.
+   * @return Unlimited launcher command, or an empty command if the launcher or flywheel subsystem
+   *     is unavailable.
    */
   public static Command launcherCommand(Subsystems s) {
 
@@ -110,11 +109,10 @@ public class AutosCommands {
   /**
    * Creates a command that stows the launcher.
    *
-   * Checks whether the launcher subsystem exists before requesting its stow command.
+   * <p>Checks whether the launcher subsystem exists before requesting its stow command.
    *
    * @param s Robot subsystems containing the launcher.
-   * @return Launcher stow command, or an empty command if the launcher
-   *         subsystem is unavailable.
+   * @return Launcher stow command, or an empty command if the launcher subsystem is unavailable.
    */
   public static Command stowCommand(Subsystems s) {
 
@@ -124,8 +122,8 @@ public class AutosCommands {
   /**
    * Creates the autonomous climbing command.
    *
-   * Currently serves as a placeholder because autonomous climbing behavior
-   * has not yet been implemented.
+   * <p>Currently serves as a placeholder because autonomous climbing behavior has not yet been
+   * implemented.
    *
    * @return Empty command named "Auto Climb Command".
    */
@@ -137,8 +135,8 @@ public class AutosCommands {
   /**
    * Cancels the currently stored BLine launching command.
    *
-   * Selects the simulation or real-robot launcher command depending on
-   * the current runtime environment.
+   * <p>Selects the simulation or real-robot launcher command depending on the current runtime
+   * environment.
    *
    * @param s Robot subsystem container. If null, cancellation is skipped.
    */
@@ -161,13 +159,13 @@ public class AutosCommands {
   /**
    * Creates a command that manages shooting on the move (SOTM).
    *
-   * Initially waits until shouldSOTM becomes true. Once enabled, the launcher
-   * command begins running.
+   * <p>Initially waits until shouldSOTM becomes true. Once enabled, the launcher command begins
+   * running.
    *
-   * The command continues until shouldSOTM becomes false, at which point
-   * the active launcher command is interrupted.
+   * <p>The command continues until shouldSOTM becomes false, at which point the active launcher
+   * command is interrupted.
    *
-   * This allows BLine event markers to control when SOTM is enabled and disabled.
+   * <p>This allows BLine event markers to control when SOTM is enabled and disabled.
    *
    * @param s Robot subsystems required for launcher operation.
    * @return Command that manages launcher operation based on the SOTM flag.
