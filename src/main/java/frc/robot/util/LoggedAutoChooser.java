@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 
 /**
- * A replacement for Choreo's {@link choreo.auto.AutoChooser} that works with AdvantageKit.
+ * An implementation of {@link choreo.auto.AutoChooser} that works with AdvantageKit.
  *
  * <p>Allows autonomous commands and routines to be registered and selected through an AdvantageKit
  * dashboard chooser.
