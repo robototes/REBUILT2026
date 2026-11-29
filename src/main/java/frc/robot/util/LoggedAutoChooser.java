@@ -90,6 +90,10 @@ public class LoggedAutoChooser {
     return impl.get();
   }
 
+  public LoggedDashboardChooser<String> getImpl() {
+    return impl;
+  }
+
   /**
    * Gets a Command that schedules the selected auto routine.
    *

@@ -1,5 +1,7 @@
 package frc.robot.subsystems.auto.BLine;
 
+import static edu.wpi.first.units.Units.Meters;
+
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
 import edu.wpi.first.math.controller.PIDController;
@@ -21,16 +23,11 @@ import frc.robot.lib.BLine.FollowPath;
 import frc.robot.lib.BLine.Path;
 import frc.robot.lib.BLine.Path.PathElement;
 import frc.robot.util.AllianceFlipUtil;
-import frc.robot.util.AllianceUtils;
 import frc.robot.util.LoggedAutoChooser;
-
-import static edu.wpi.first.units.Units.Meters;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -55,13 +52,12 @@ public class Autos {
   private final List<Path> paths = new ArrayList<>();
   public final Map<String, List<Path>> pathsMap = new LinkedHashMap<>();
 
-
   // ============= BLINE PATHS =============
 
   private final Path Path1 = new Path("FirstNeutralTrench");
   private final Path Path2 = new Path("SecondNeutralTrench");
   private final Path Path3 = new Path("default");
-    private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
+  private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
   private final TunedPath tunedPath2 = TunedPath.of("SecondNeutralTrench", 0.15);
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
   private final Field2d field = new Field2d();
@@ -100,6 +96,7 @@ public class Autos {
   }
 
   public void configure(Subsystems s) {
+
     pathBuilder =
         createPathBuilder(s, pathBuilder)
             .withPoseReset(pose -> s.drivebaseSubsystem.resetPose(pose));
@@ -167,6 +164,10 @@ public class Autos {
     return new ArrayList<>(pathsMap.keySet());
   }
 
+  public LoggedAutoChooser getAutoChooser() {
+    return autoChooser;
+  }
+
   // ============= AUTO REGISTRATION =============
 
   private void registerAutos() {
@@ -176,26 +177,41 @@ public class Autos {
         "Default Auto",
         () ->
             Commands.sequence(
+                orientModules(tunedPath3),
                 Commands.waitSeconds(getDelay()),
-              followUntil(TunedPath.getPath(tunedPath3),Meters.of(TunedPath.getHandOffThreshold(tunedPath3)), true),
+                followUntil(
+                    TunedPath.getPath(tunedPath3),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath3)),
+                    true),
                 AutosCommands.launcherCommand(systems)));
 
     autoChooser.addCmd(
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
+                orientModules(tunedPath1),
                 Commands.waitSeconds(getDelay()),
-                followUntil(TunedPath.getPath(tunedPath1),Meters.of(TunedPath.getHandOffThreshold(tunedPath1)), true),
+                followUntil(
+                    TunedPath.getPath(tunedPath1),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath1)),
+                    true),
                 AutosCommands.launcherCommand(systems)));
 
     autoChooser.addCmd(
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
+                orientModules(tunedPath1),
                 Commands.waitSeconds(getDelay()),
-                 followUntil(TunedPath.getPath(tunedPath1),Meters.of(TunedPath.getHandOffThreshold(tunedPath1)), true),
+                followUntil(
+                    TunedPath.getPath(tunedPath1),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath1)),
+                    true),
                 AutosCommands.launcherCommand(5, systems),
-                 followUntil(TunedPath.getPath(tunedPath2),Meters.of(TunedPath.getHandOffThreshold(tunedPath2)), true),
+                followUntil(
+                    TunedPath.getPath(tunedPath2),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
+                    true),
                 AutosCommands.launcherCommand(systems)));
 
     autosRegistered = true;
@@ -251,7 +267,6 @@ public class Autos {
 
   private FollowPath getFollowPath(Path path, boolean resetPose) {
 
-
     return (resetPose ? pathBuilder : noResetPathBuilder).build(path);
   }
 
@@ -263,7 +278,6 @@ public class Autos {
     return (resetPose ? pathBuilder : noResetPathBuilder).build(path);
   }
 
-
   public boolean isMirrored() {
     return autoMirror.getAsBoolean();
   }
@@ -272,26 +286,44 @@ public class Autos {
     double delay = autoDelayEntry.getDouble(0.0);
     return delay;
   }
-  protected Command followUntil(Path path, Distance threshold, boolean resetPose ) {
-        FollowPath pathCommand =  getFollowPath(path,resetPose);
 
-        return pathCommand.raceWith(
-            new WaitUntilCommand(() -> pathCommand.getRemainingPathDistanceMeters() < threshold.in(Units.Meters))
-        );
+  protected Command followUntil(Path path, Distance threshold, boolean resetPose) {
+    FollowPath pathCommand = getFollowPath(path, resetPose);
+
+    return pathCommand.raceWith(
+        new WaitUntilCommand(
+            () -> pathCommand.getRemainingPathDistanceMeters() < threshold.in(Units.Meters)));
+  }
+
+  protected Command followUntil(TunedPath path, Distance threshold, boolean resetPose) {
+    FollowPath pathCommand = getFollowPath(TunedPath.getPath(path), resetPose);
+
+    return pathCommand.raceWith(
+        new WaitUntilCommand(
+            () -> pathCommand.getRemainingPathDistanceMeters() < threshold.in(Units.Meters)));
+  }
+
+  protected Command resetPoseAtStart(Pose2d pose) {
+    return new InstantCommand(() -> systems.drivebaseSubsystem.resetPose(pose));
+  }
+
+  // Drivetrain method names below are team-specific placeholders.
+  public Command orientModules(Path selectedPath) {
+
+    Path path = selectedPath.copy();
+    if (AllianceFlipUtil.isRedAlliance()) {
+      path.flip();
+    }
+    if (autoMirror.get()) {
+      path.mirror();
+    }
+    if (path.getInitialModuleDirection() != systems.drivebaseSubsystem.getState().RawHeading) {
+      return Commands.runOnce(
+          () ->
+              new SwerveRequest.PointWheelsAt()
+                  .withModuleDirection(path.getInitialModuleDirection()), systems.drivebaseSubsystem);
     }
 
-
-
-
-     protected Command followUntil(TunedPath path, Distance threshold, boolean resetPose) {
-        FollowPath pathCommand =  getFollowPath(TunedPath.getPath(path),resetPose);
-
-        return pathCommand.raceWith(
-            new WaitUntilCommand(() -> pathCommand.getRemainingPathDistanceMeters() < threshold.in(Units.Meters))
-        );
-    }
-
-    protected Command resetPoseAtStart(Pose2d pose) {
-        return new InstantCommand(() -> systems.drivebaseSubsystem.resetPose(pose));
-    }
+    return Commands.none();
+  }
 }
