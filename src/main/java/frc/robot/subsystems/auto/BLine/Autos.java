@@ -91,7 +91,7 @@ public class Autos {
 
   private final Path path4 = new Path("SOTM TEST");
    private final Path path5 = new Path("FIRST SLOW");
-      private final Path path6 = new Path("SecondNeutralTrench SLOW");
+      private final Path path6 = new Path("secondneutraltrench SLOW");
 
   /** First neutral trench path with a configured handoff threshold. */
   private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
@@ -104,7 +104,7 @@ public class Autos {
 
   private final TunedPath tunedPath4 = TunedPath.of("SOTM TEST", 0.15);
   private final TunedPath tunedPath5 = TunedPath.of("FIRST SLOW", 0.15);
-  private final TunedPath tunedPath6 = TunedPath.of("SecondNeutralTrench SLOW", 0.15);
+  private final TunedPath tunedPath6 = TunedPath.of("secondneutraltrench SLOW", 0.15);
 
 
   /** Field visualization used to display autonomous path information. */
@@ -318,7 +318,7 @@ public class Autos {
         "Default Auto",
         () ->
             Commands.sequence(
-                orientModules(tunedPath3), //TODO MIGHT NOT NEED
+                orientModules(Path3), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath3),
@@ -330,7 +330,7 @@ public class Autos {
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(tunedPath1), //TODO MIGHT NOT NEED
+                orientModules(Path1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -342,7 +342,7 @@ public class Autos {
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(tunedPath1), //TODO MIGHT NOT NEED
+                orientModules(Path1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -383,7 +383,7 @@ public class Autos {
         "SOTM TEST",
         () ->
             Commands.sequence(
-                orientModules(path4), //TODO MIGHT NOT NEED
+               // orientModules(path4), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path4,true), AutosCommands.launcherCommand(systems)));
 
@@ -395,7 +395,7 @@ public class Autos {
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path5,  true),
                 AutosCommands.launcherCommand(5, systems),
-                //orientModules(path6); TODO CHANGE THIS
+              orientModules(path6),// TODO CHANGE THIS
 
                     getFollowPath(path6, false),AutosCommands.launcherCommand(systems)));
 
