@@ -174,20 +174,5 @@ public class Subsystems {
     } else {
       ledSubsystem = null;
     }
-<<<<<<< HEAD
-
-    if (INTAKE_ARM_ENABLED) {
-      intakePivot = new IntakePivot();
-    } else {
-      visionSubsystem = null;
-    }
-
-    if (BLOCKER_ENABLED) {
-      blocker = new Blocker();
-    } else {
-      blocker = null;
-    }
-=======
->>>>>>> origin
   }
 }
