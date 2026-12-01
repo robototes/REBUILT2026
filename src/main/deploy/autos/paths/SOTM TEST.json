@@ -44,16 +44,6 @@
       }
     },
     {
-      "type": "event_trigger",
-      "t_ratio": 0.3,
-      "lib_key": "SOTMOn"
-    },
-    {
-      "type": "event_trigger",
-      "t_ratio": 0.7,
-      "lib_key": "SOTMOff"
-    },
-    {
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "progress",

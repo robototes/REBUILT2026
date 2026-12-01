@@ -90,6 +90,8 @@ public class Autos {
   private final Path Path3 = new Path("default");
 
   private final Path path4 = new Path("SOTM TEST");
+   private final Path path5 = new Path("FIRST SLOW");
+      private final Path path6 = new Path("SecondNeutralTrench SLOW");
 
   /** First neutral trench path with a configured handoff threshold. */
   private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
@@ -101,6 +103,9 @@ public class Autos {
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
 
   private final TunedPath tunedPath4 = TunedPath.of("SOTM TEST", 0.15);
+  private final TunedPath tunedPath5 = TunedPath.of("FIRST SLOW", 0.15);
+  private final TunedPath tunedPath6 = TunedPath.of("SecondNeutralTrench SLOW", 0.15);
+
 
   /** Field visualization used to display autonomous path information. */
   private final Field2d field = new Field2d();
@@ -203,6 +208,8 @@ public class Autos {
     pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
+     pathsMap.put("FIRST SLOW", List.of(path5));
+       pathsMap.put("DoubleNeutralTrench SLOW", List.of(path5,path6));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
@@ -311,7 +318,7 @@ public class Autos {
         "Default Auto",
         () ->
             Commands.sequence(
-                orientModules(tunedPath3),
+                orientModules(tunedPath3), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath3),
@@ -323,7 +330,7 @@ public class Autos {
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(tunedPath1),
+                orientModules(tunedPath1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -335,7 +342,7 @@ public class Autos {
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(tunedPath1),
+                orientModules(tunedPath1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -347,7 +354,7 @@ public class Autos {
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
                     true),
                 AutosCommands.launcherCommand(systems)));
-    autoChooser.addCmd(
+     /* autoChooser.addCmd(
         "SOTM TEST",
         () ->
             Commands.sequence(
@@ -357,6 +364,41 @@ public class Autos {
                     TunedPath.getPath(tunedPath4),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
                     true)));
+                     autoChooser.addCmd(
+        "DoubleNeutralTrench SLOW",
+        () ->
+            Commands.sequence(
+                orientModules(tunedPath5),
+                Commands.waitSeconds(getDelay()),
+                followUntil(
+                    TunedPath.getPath(tunedPath5),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath5)),
+                    true),AutosCommands.launcherCommand(5, systems),
+                    followUntil(
+                    TunedPath.getPath(tunedPath6),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
+                    false))); */
+
+                    autoChooser.addCmd(
+        "SOTM TEST",
+        () ->
+            Commands.sequence(
+                orientModules(path4), //TODO MIGHT NOT NEED
+                Commands.waitSeconds(getDelay()),
+                getFollowPath(path4,true), AutosCommands.launcherCommand(systems)));
+
+                     autoChooser.addCmd(
+        "DoubleNeutralTrench SLOW",
+        () ->
+            Commands.sequence(
+                orientModules(path5),
+                Commands.waitSeconds(getDelay()),
+                getFollowPath(path5,  true),
+                AutosCommands.launcherCommand(5, systems),
+                //orientModules(path6); TODO CHANGE THIS
+
+                    getFollowPath(path6, false),AutosCommands.launcherCommand(systems)));
+
 
     autosRegistered = true;
   }
@@ -585,14 +627,15 @@ public class Autos {
    *
    * @param path the path to follow
    * @param command the command to run parallel with the path
+   * @param resetPose says whether to reset pose from current pose
    * @return the combined path-following and shoot-on-the-move command
    */
-  public Command runWithPath(Path path, Command command) {
+  public Command runWithPath(Path path, Command command, boolean resetPose) {
     return BLineCommands.sequence(
             Commands.runOnce(() -> AutosCommands.shouldSOTM.set(false)),
             BLineCommands.deadline(
                 getFollowPath(
-                    path, true), // true if first path of auto, otherwise false as arguement
+                    path, resetPose), // true if first path of auto, otherwise false as arguement
                 AutosCommands.SOTM(systems)))
         .finallyDo(interrupted -> AutosCommands.shouldSOTM.set(false));
   }
