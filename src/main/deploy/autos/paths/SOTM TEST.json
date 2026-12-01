@@ -1,0 +1,126 @@
+{
+  "path_elements": [
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "handoff_mode": "progress",
+        "x_meters": 4.013,
+        "y_meters": 0.473,
+        "intermediate_handoff_radius_meters": 0.5
+      },
+      "rotation_target": {
+        "rotation_radians": 3.14159,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "handoff_mode": "progress",
+        "x_meters": 5.81647,
+        "y_meters": 0.48013,
+        "intermediate_handoff_radius_meters": 0.94
+      },
+      "rotation_target": {
+        "rotation_radians": 3.14159,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "event_trigger",
+      "t_ratio": 0.18,
+      "lib_key": "intake"
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "x_meters": 7.26013,
+        "y_meters": 0.89375,
+        "intermediate_handoff_radius_meters": 0.46
+      },
+      "rotation_target": {
+        "rotation_radians": 3.83972,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "event_trigger",
+      "t_ratio": 0.3,
+      "lib_key": "SOTMOn"
+    },
+    {
+      "type": "event_trigger",
+      "t_ratio": 0.7,
+      "lib_key": "SOTMOff"
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "handoff_mode": "progress",
+        "x_meters": 7.49874,
+        "y_meters": 3.51507,
+        "intermediate_handoff_radius_meters": 0.389,
+        "handoff_radius_source": "auto"
+      },
+      "rotation_target": {
+        "rotation_radians": 3.83972,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "handoff_mode": "progress",
+        "x_meters": 7.23749,
+        "y_meters": 0.85748,
+        "intermediate_handoff_radius_meters": 0.991,
+        "handoff_radius_source": "auto"
+      },
+      "rotation_target": {
+        "rotation_radians": 3.14159,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "x_meters": 4.01,
+        "y_meters": 0.67038,
+        "intermediate_handoff_radius_meters": 0.2,
+        "handoff_radius_source": "auto"
+      },
+      "rotation_target": {
+        "rotation_radians": 3.14159,
+        "profiled_rotation": true
+      }
+    }
+  ],
+  "tank_drive_direction": "forward",
+  "constraints": {
+    "max_velocity_meters_per_sec": [
+      {
+        "value": 2.0,
+        "start_ordinal": 0,
+        "end_ordinal": 0
+      },
+      {
+        "value": 1.6,
+        "start_ordinal": 1,
+        "end_ordinal": 1,
+        "source": "auto_velocity"
+      },
+      {
+        "value": 1.08,
+        "start_ordinal": 2,
+        "end_ordinal": 3,
+        "source": "auto_velocity"
+      },
+      {
+        "value": 1.52,
+        "start_ordinal": 4,
+        "end_ordinal": 5,
+        "source": "auto_velocity"
+      }
+    ]
+  }
+}

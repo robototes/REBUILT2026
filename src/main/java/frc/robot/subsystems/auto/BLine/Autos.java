@@ -18,6 +18,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
+import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.lib.BLine.BLineCommands;
 import frc.robot.lib.BLine.FollowPath;
@@ -88,6 +89,8 @@ public class Autos {
   /** Default autonomous path. */
   private final Path Path3 = new Path("default");
 
+  private final Path path4 = new Path("SOTM TEST");
+
   /** First neutral trench path with a configured handoff threshold. */
   private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
 
@@ -96,6 +99,8 @@ public class Autos {
 
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
+
+  private final TunedPath tunedPath4 = TunedPath.of("SOTM TEST", 0.15);
 
   /** Field visualization used to display autonomous path information. */
   private final Field2d field = new Field2d();
@@ -140,8 +145,9 @@ public class Autos {
   /**
    * Initializes the autonomous system using the provided robot subsystems.
    *
-   * <p>Initializes paths and registers event triggers that allow BLine paths to activate subsystems.
-   *NOTE: Register season specific commands
+   * <p>Initializes paths and registers event triggers that allow BLine paths to activate
+   * subsystems. NOTE: Register season specific commands
+   *
    * @param s the robot subsystems
    */
   public void init(Subsystems s) {
@@ -183,8 +189,9 @@ public class Autos {
   // ============= PATH INITIALIZATION =============
 
   /**
-   * Initializes the available BLine paths and associates them with autonomous routines.
-   * NOTE: These should use season specific paths
+   * Initializes the available BLine paths and associates them with autonomous routines. NOTE: These
+   * should use season specific paths
+   *
    * <p>Each autonomous name is mapped to its corresponding list of paths. This method only performs
    * initialization once.
    */
@@ -195,6 +202,7 @@ public class Autos {
     pathsMap.put("SingleNeutralTrench", List.of(Path1));
     pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
     pathsMap.put("Default Auto", List.of(Path3));
+    pathsMap.put("SOTM TEST", List.of(path4));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
@@ -291,8 +299,9 @@ public class Autos {
    * Registers the autonomous commands available in the chooser.
    *
    * <p>Each routine is built as a command sequence that can orient the modules, wait for the
-   * configured delay, follow its paths, and operate the launcher.
-   * NOTE: These should use season specific paths
+   * configured delay, follow its paths, and operate the launcher. NOTE: These should use season
+   * specific paths
+   *
    * <p>Registration is performed only once.
    */
   private void registerAutos() {
@@ -338,6 +347,16 @@ public class Autos {
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
                     true),
                 AutosCommands.launcherCommand(systems)));
+    autoChooser.addCmd(
+        "SOTM TEST",
+        () ->
+            Commands.sequence(
+                orientModules(tunedPath4),
+                Commands.waitSeconds(getDelay()),
+                followUntil(
+                    TunedPath.getPath(tunedPath4),
+                    Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
+                    true)));
 
     autosRegistered = true;
   }
@@ -531,6 +550,9 @@ public class Autos {
    *     matches the requested direction
    */
   public Command orientModules(Path selectedPath) {
+    if(Robot.isSimulation()) {
+      return Commands.none();
+    }
 
     Path path = selectedPath.copy();
     if (AllianceFlipUtil.isRedAlliance()) {

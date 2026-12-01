@@ -62,13 +62,13 @@
     {
       "type": "rotation",
       "rotation_radians": 3.14159,
-      "t_ratio": 0.75,
+      "t_ratio": 0.0,
       "profiled_rotation": true
     },
     {
       "type": "translation",
-      "x_meters": 6.71926,
-      "y_meters": 1.24825,
+      "x_meters": 6.96547,
+      "y_meters": 1.32151,
       "intermediate_handoff_radius_meters": 0.35
     },
     {
