@@ -318,7 +318,6 @@ public class Autos {
         "Default Auto",
         () ->
             Commands.sequence(
-                orientModules(Path3), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath3),
@@ -330,7 +329,6 @@ public class Autos {
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(Path1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -342,7 +340,6 @@ public class Autos {
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
-                orientModules(Path1), //TODO MIGHT NOT NEED
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -354,36 +351,37 @@ public class Autos {
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
                     true),
                 AutosCommands.launcherCommand(systems)));
-     /* autoChooser.addCmd(
-        "SOTM TEST",
+      autoChooser.addCmd(
+        "SOTM TEST TUNEDPATH",
         () ->
             Commands.sequence(
-                orientModules(tunedPath4),
+                     orientModules(path4),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath4),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
                     true)));
                      autoChooser.addCmd(
-        "DoubleNeutralTrench SLOW",
+        "DoubleNeutralTrench SLOW TUNEDPATH",
         () ->
             Commands.sequence(
-                orientModules(tunedPath5),
+               orientModules(path5),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath5),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath5)),
                     true),AutosCommands.launcherCommand(5, systems),
+                    orientModules(path6),
                     followUntil(
                     TunedPath.getPath(tunedPath6),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
-                    false))); */
+                    false)));
 
                     autoChooser.addCmd(
         "SOTM TEST",
         () ->
             Commands.sequence(
-               // orientModules(path4), //TODO MIGHT NOT NEED
+              orientModules(path4),
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path4,true), AutosCommands.launcherCommand(systems)));
 
@@ -391,13 +389,11 @@ public class Autos {
         "DoubleNeutralTrench SLOW",
         () ->
             Commands.sequence(
-                orientModules(path5),
+               orientModules(path5),
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path5,  true),
                 AutosCommands.launcherCommand(5, systems),
-              orientModules(path6),// TODO CHANGE THIS
-
-                    getFollowPath(path6, false),AutosCommands.launcherCommand(systems)));
+                getFollowPath(path6, false),AutosCommands.launcherCommand(systems)));
 
 
     autosRegistered = true;
@@ -603,7 +599,7 @@ public class Autos {
     if (autoMirror.get()) {
       path.mirror();
     }
-    // TODO Raw heading may not be the right thing to use as a module direction for comparision
+    // TODO Raw heading may not be the right thing to use as a module direction for comparision also this might not actually work or be needed IDK
     if (systems.drivebaseSubsystem.getState().RawHeading != path.getInitialModuleDirection()) {
       return Commands.runOnce(
           () ->
