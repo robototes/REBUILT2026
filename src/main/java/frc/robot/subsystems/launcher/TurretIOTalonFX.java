@@ -3,8 +3,11 @@ package frc.robot.subsystems.launcher;
 import static edu.wpi.first.units.Units.Hertz;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
+import edu.wpi.first.math.filter.Debouncer;
+import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
@@ -22,6 +25,8 @@ public class TurretIOTalonFX implements TurretIO {
   private final StatusSignal<Current> statorCurrentAmps;
   private final StatusSignal<Temperature> motorTemp;
 
+  private final Debouncer connectedDebouncer = new Debouncer(0.5, DebounceType.kFalling);
+
   private final BaseStatusSignal[] signals;
 
   public TurretIOTalonFX(TalonFX motor, AnalogInput lSwitch) {
@@ -31,20 +36,22 @@ public class TurretIOTalonFX implements TurretIO {
     this.velocityRPS = turretMotor.getVelocity();
     this.statorCurrentAmps = turretMotor.getStatorCurrent();
     this.motorTemp = turretMotor.getDeviceTemp();
-    BaseStatusSignal.setUpdateFrequencyForAll(
-        Frequency.ofBaseUnits(50, Hertz), positionRotations, velocityRPS, statorCurrentAmps);
+    BaseStatusSignal.setUpdateFrequencyForAll(Frequency.ofBaseUnits(50, Hertz), statorCurrentAmps);
     BaseStatusSignal.setUpdateFrequencyForAll(Frequency.ofBaseUnits(4, Hertz), motorTemp);
+    BaseStatusSignal.setUpdateFrequencyForAll(
+        Frequency.ofBaseUnits(100, Hertz), positionRotations, velocityRPS);
+    turretMotor.optimizeBusUtilization();
     signals = new BaseStatusSignal[] {positionRotations, velocityRPS, statorCurrentAmps, motorTemp};
   }
 
   @Override
   public void updateInputs(TurretIOInputs inputs) {
-    BaseStatusSignal.refreshAll(signals);
+    StatusCode status = BaseStatusSignal.refreshAll(signals);
     inputs.positionRotations = positionRotations.getValueAsDouble();
     inputs.velocityRPS = velocityRPS.getValueAsDouble();
     inputs.statorCurrentAmps = statorCurrentAmps.getValueAsDouble();
     inputs.limitSwitchVolts = limitSwitch.getVoltage();
     inputs.motorTemp = motorTemp.getValueAsDouble();
-    inputs.isConnected = BaseStatusSignal.isAllGood(signals);
+    inputs.isConnected = connectedDebouncer.calculate(status.isOK());
   }
 }

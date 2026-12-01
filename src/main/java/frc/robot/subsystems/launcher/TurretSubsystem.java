@@ -19,9 +19,11 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Hardware;
+import frc.robot.Robot;
 import frc.robot.generated.CompTunerConstants;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
 import frc.robot.subsystems.launcher.LaunchCalculator.LaunchingParameters;
+import frc.robot.util.robotType.RobotMode;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -74,8 +76,8 @@ public class TurretSubsystem extends SubsystemBase {
   public static final double TURRET_MAX = 300; // degrees
   public static final double TURRET_MIN = -40; // degrees
 
-  private final TurretIOTalonFX io;
-  private final TurretIOInputsAutoLogged inputs;
+  private final TurretIO io;
+  private final TurretIOInputsAutoLogged inputs = new TurretIOInputsAutoLogged();
 
   StructArrayPublisher<Pose2d> turretRotation =
       NetworkTableInstance.getDefault()
@@ -93,8 +95,10 @@ public class TurretSubsystem extends SubsystemBase {
     Logger.recordOutput("Zero/zeroedTurret", false);
 
     Logger.recordOutput("Turret/Turret Offset [Deg]", Math.round(manualOffset * 360.0));
-    io = new TurretIOTalonFX(turretMotor, limitSwitch);
-    inputs = new TurretIOInputsAutoLogged();
+    io =
+        Robot.currentMode == RobotMode.REPLAY
+            ? new TurretIO() {}
+            : new TurretIOTalonFX(turretMotor, limitSwitch);
   }
 
   public void turretConfig() {
