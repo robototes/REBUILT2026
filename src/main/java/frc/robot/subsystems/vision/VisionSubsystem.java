@@ -1,7 +1,6 @@
 package frc.robot.subsystems.vision;
 
 import com.ctre.phoenix6.Utils;
-import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.Matrix;
@@ -150,8 +149,7 @@ public class VisionSubsystem extends SubsystemBase {
   private Pose2d lastFieldPose = null;
   private CommandSwerveDrivetrain drivetrain;
 
-  private record VisionPoseTracking(
-      SwerveDriveState swerveState, ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
+  private record VisionPoseTracking(ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
 
   private VisionPoseTracking visionPoseTracking;
   private ShowVisionOnField m_showVisionOnField;
@@ -186,8 +184,9 @@ public class VisionSubsystem extends SubsystemBase {
     Logger.recordOutput("vision/limelight-c/time since last reading", 0.0);
   }
 
+  @Override
   /** Must be called once per robot loop. */
-  public void update() {
+  public void periodic() {
 
     // 1. Read + log inputs (or load them from the log in replay). This always runs, even when
     //    vision is disabled, so the log stays complete.
@@ -213,10 +212,8 @@ public class VisionSubsystem extends SubsystemBase {
     limelightbOnline = inputs[CAM_B].connected;
     limelightcOnline = inputs[CAM_C].connected;
 
-    SwerveDriveState swerveDriveState = drivetrain.getState();
     visionPoseTracking =
-        new VisionPoseTracking(
-            swerveDriveState, swerveDriveState.Speeds, new Pose3d(swerveDriveState.Pose));
+        new VisionPoseTracking(drivetrain.inputs.Speeds, new Pose3d(drivetrain.inputs.Pose));
 
     // Compute defense state once per update cycle so all cameras see the same value.
     // isUnderDefense() uses lastFieldPose and visionPoseTracking, both of which are
@@ -345,7 +342,7 @@ public class VisionSubsystem extends SubsystemBase {
     maybeResetToVision(visionPose2d, maxAmbiguity, observation.tagCount(), cameraName);
 
     drivetrain.addVisionMeasurement(visionPose2d, Utils.fpgaToCurrentTime(timestamp), stdDevs);
-    robotField.setRobotPose(drivetrain.getState().Pose);
+    robotField.setRobotPose(drivetrain.inputs.Pose);
 
     if (isMegaTag2) {
       state.lastPoseMT2 = visionPose2d;
@@ -475,7 +472,7 @@ public class VisionSubsystem extends SubsystemBase {
    */
   private void maybeResetToVision(
       Pose2d visionPose, double maxAmbiguity, int tagCount, String cameraName) {
-    Pose2d odomPose = drivetrain.getState().Pose;
+    Pose2d odomPose = drivetrain.inputs.Pose;
     boolean odomOffField = !isPoseOnField(odomPose);
     boolean visionTrusted =
         maxAmbiguity < VisionConstants.RESET_MAX_AMBIGUITY

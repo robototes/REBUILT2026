@@ -90,72 +90,6 @@ public class Subsystems {
       drivebaseSubsystem = null;
     }
 
-    if (INTAKE_ROLLERS_ENABLED) {
-      intakeRollers = new IntakeRollers();
-    } else {
-      intakeRollers = null;
-    }
-
-    if (INTAKE_ARM_ENABLED) {
-      intakePivot = new IntakePivot();
-    } else {
-      intakePivot = null;
-    }
-
-    if (FLYWHEELS_ENABLED) {
-      flywheels = new Flywheels();
-    } else {
-      flywheels = null;
-    }
-
-    if (HOOD_ENABLED) {
-      hood = new Hood();
-    } else {
-      hood = null;
-    }
-
-    if (SPINDEXER_ENABLED) {
-      spindexerSubsystem = new Spindexer();
-    } else {
-      spindexerSubsystem = null;
-    }
-
-    if (FEEDER_ENABLED) {
-      feederSubsystem = new Feeder();
-    } else {
-      feederSubsystem = null;
-    }
-
-    if (INTAKE_ENABLED) {
-      intakeSubsystem = new IntakeSubsystem(intakePivot, intakeRollers);
-    } else {
-      intakeSubsystem = null;
-    }
-
-    if (TURRET_ENABLED) {
-      turretSubsystem = new TurretSubsystem(drivebaseSubsystem);
-    } else {
-      turretSubsystem = null;
-    }
-
-    if (LAUNCHER_ENABLED) {
-      launcherSubsystem = new LauncherSubsystem(this);
-    } else {
-      launcherSubsystem = null;
-    }
-
-    if (INDEXER_ENABLED) {
-      indexerSubsystem = new IndexerSubsystem(feederSubsystem, spindexerSubsystem);
-    } else {
-      indexerSubsystem = null;
-    }
-
-    if (LEDS_ENABLED) {
-      ledSubsystem = new LEDSubsystem();
-    } else {
-      ledSubsystem = null;
-    }
-
     if (VISION_ENABLED && DRIVEBASE_ENABLED) {
       VisionIO[] visionIO =
           (Robot.currentMode == RobotMode.REPLAY)
@@ -170,10 +104,90 @@ public class Subsystems {
       visionSubsystem = null;
     }
 
+    if (TURRET_ENABLED) {
+      turretSubsystem = new TurretSubsystem(drivebaseSubsystem);
+    } else {
+      turretSubsystem = null;
+    }
+
+    if (FLYWHEELS_ENABLED) {
+      flywheels = new Flywheels();
+    } else {
+      flywheels = null;
+    }
+
+    if (HOOD_ENABLED) {
+      hood = new Hood();
+    } else {
+      hood = null;
+    }
+
+    if (LAUNCHER_ENABLED) {
+      launcherSubsystem = new LauncherSubsystem(this);
+    } else {
+      launcherSubsystem = null;
+    }
+
+    if (SPINDEXER_ENABLED) {
+      spindexerSubsystem = new Spindexer();
+    } else {
+      spindexerSubsystem = null;
+    }
+
+    if (FEEDER_ENABLED) {
+      feederSubsystem = new Feeder();
+    } else {
+      feederSubsystem = null;
+    }
+
+    if (INDEXER_ENABLED) {
+      indexerSubsystem = new IndexerSubsystem(feederSubsystem, spindexerSubsystem);
+    } else {
+      indexerSubsystem = null;
+    }
+
+    if (INTAKE_ROLLERS_ENABLED) {
+      intakeRollers = new IntakeRollers();
+    } else {
+      intakeRollers = null;
+    }
+
+    if (INTAKE_ARM_ENABLED) {
+      intakePivot = new IntakePivot();
+    } else {
+      intakePivot = null;
+    }
+
+    if (INTAKE_ENABLED) {
+      intakeSubsystem = new IntakeSubsystem(intakePivot, intakeRollers);
+    } else {
+      intakeSubsystem = null;
+    }
     if (BLOCKER_ENABLED) {
       blocker = new Blocker();
     } else {
       blocker = null;
     }
+
+    if (LEDS_ENABLED) {
+      ledSubsystem = new LEDSubsystem();
+    } else {
+      ledSubsystem = null;
+    }
+<<<<<<< HEAD
+
+    if (INTAKE_ARM_ENABLED) {
+      intakePivot = new IntakePivot();
+    } else {
+      visionSubsystem = null;
+    }
+
+    if (BLOCKER_ENABLED) {
+      blocker = new Blocker();
+    } else {
+      blocker = null;
+    }
+=======
+>>>>>>> origin
   }
 }
