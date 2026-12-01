@@ -269,9 +269,10 @@ public class Autos {
    */
   public Path getSelectedPath() {
     String selectedAuto = autoChooser.getSelected();
-    List<Path> selectedPaths = pathsMap.get(selectedAuto);
+    List<Path> selectedPaths = pathsMap.getOrDefault(selectedAuto,List.of(Path3));
 
     if (selectedPaths == null || selectedPaths.isEmpty()) {
+      //return Path3;
       throw new IllegalStateException(
           "No BLine path for selected auto '"
               + selectedAuto
@@ -315,7 +316,7 @@ public class Autos {
 
     if (autosRegistered) return;
     autoChooser.addCmd(
-        "Default Auto",
+        "default",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
@@ -351,7 +352,7 @@ public class Autos {
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
                     true),
                 AutosCommands.launcherCommand(systems)));
-      autoChooser.addCmd(
+    /*   autoChooser.addCmd(
         "SOTM TEST TUNEDPATH",
         () ->
             Commands.sequence(
@@ -360,7 +361,8 @@ public class Autos {
                 followUntil(
                     TunedPath.getPath(tunedPath4),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
-                    true)));
+                    true))); */
+                    /*
                      autoChooser.addCmd(
         "DoubleNeutralTrench SLOW TUNEDPATH",
         () ->
@@ -375,7 +377,7 @@ public class Autos {
                     followUntil(
                     TunedPath.getPath(tunedPath6),
                     Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
-                    false)));
+                    false))); */
 
                     autoChooser.addCmd(
         "SOTM TEST",
