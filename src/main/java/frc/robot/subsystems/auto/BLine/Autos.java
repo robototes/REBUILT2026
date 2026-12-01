@@ -319,6 +319,7 @@ public class Autos {
         "default",
         () ->
             Commands.sequence(
+              orientModules(Path3),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath3),
@@ -330,6 +331,7 @@ public class Autos {
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
+              orientModules(Path1),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -341,6 +343,7 @@ public class Autos {
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
+              orientModules(Path1),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
