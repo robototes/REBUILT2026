@@ -55,6 +55,7 @@ public class LoggedAutoChooser {
    */
   public LoggedAutoChooser(String name) {
     impl = new LoggedDashboardChooser<>(name);
+
     impl.onChange(this::onChange);
 
     // Detects alliance changes and refreshes the selected autonomous command.
@@ -67,8 +68,9 @@ public class LoggedAutoChooser {
                 .withName("Auto Chooser Alliance Handler"));
 
     // Registers an empty command as the default autonomous selection.
-    choices.put(DEFAULT_NAME, Commands::none);
+    choices.put(DEFAULT_NAME,() -> Commands.none());
     impl.addDefaultOption(DEFAULT_NAME, DEFAULT_NAME);
+
   }
 
   /**
