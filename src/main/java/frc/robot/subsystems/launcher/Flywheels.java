@@ -18,7 +18,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Hardware;
 import frc.robot.subsystems.flywheel_IOs.FlywheelOneIO;
-import frc.robot.subsystems.flywheel_IOs.FlywheelOneIOTalonFX;
+import frc.robot.subsystems.flywheel_IOs.FlywheelTwoIO;
 import frc.robot.util.CustomLoggedNetworkNumber;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
@@ -47,14 +47,8 @@ public class Flywheels extends SubsystemBase {
   public final LoggedNetworkBoolean TUNER_CONTROLLED =
       new LoggedNetworkBoolean("Tuning/Flywheels", false);
 
-  // Status signals
-  private StatusSignal<AngularVelocity> flywheelOneRPS;
-  private StatusSignal<Current> flywheelOneStatorCurrent;
-  private StatusSignal<Current> flywheelOneSupplyCurrent;
-  private StatusSignal<AngularVelocity> flywheelTwoRPS;
-  private StatusSignal<Current> flywheelTwoStatorCurrent;
-  private StatusSignal<Current> flywheelTwoSupplyCurrent;
-
+  private final FlywheelOneIO ioOne;
+  private final FlywheelTwoIO ioTwo;
   
 
   // Constructor
