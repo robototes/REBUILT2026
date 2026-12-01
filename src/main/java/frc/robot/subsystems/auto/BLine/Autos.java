@@ -77,7 +77,7 @@ public class Autos {
   /** Maps autonomous routine names to the paths used by those routines. */
   public final Map<String, List<Path>> pathsMap = new LinkedHashMap<>();
 
-  // ============= BLINE PATHS =============
+  // ============= BLINE PATHS(SEASON SPECIFIC)=============
 
   /** First neutral trench path. */
   private final Path Path1 = new Path("FirstNeutralTrench");
@@ -140,9 +140,8 @@ public class Autos {
   /**
    * Initializes the autonomous system using the provided robot subsystems.
    *
-   * <p>Initializes paths and registers event triggers that allow BLine paths to activate mechanisms
-   * such as the intake and launcher.
-   *
+   * <p>Initializes paths and registers event triggers that allow BLine paths to activate subsystems.
+   *NOTE: Register season specific commands
    * @param s the robot subsystems
    */
   public void init(Subsystems s) {
@@ -185,7 +184,7 @@ public class Autos {
 
   /**
    * Initializes the available BLine paths and associates them with autonomous routines.
-   *
+   * NOTE: These should use season specific paths
    * <p>Each autonomous name is mapped to its corresponding list of paths. This method only performs
    * initialization once.
    */
@@ -293,7 +292,7 @@ public class Autos {
    *
    * <p>Each routine is built as a command sequence that can orient the modules, wait for the
    * configured delay, follow its paths, and operate the launcher.
-   *
+   * NOTE: These should use season specific paths
    * <p>Registration is performed only once.
    */
   private void registerAutos() {
@@ -563,7 +562,7 @@ public class Autos {
    * behavior to run as intended.
    *
    * @param path the path to follow
-   * @param command the command to run parallel to the @param path path
+   * @param command the command to run parallel with the path
    * @return the combined path-following and shoot-on-the-move command
    */
   public Command runWithPath(Path path, Command command) {

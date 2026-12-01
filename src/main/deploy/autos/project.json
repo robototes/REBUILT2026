@@ -4,6 +4,12 @@
   "display_name": "autos",
   "editor_config": {
     "gui": {
+      "event_trigger_keys": [
+        "intake",
+        "launch",
+        "SOTMOn",
+        "SOTMOff"
+      ],
       "robot": {
         "length_meters": 0.8,
         "width_meters": 0.8
