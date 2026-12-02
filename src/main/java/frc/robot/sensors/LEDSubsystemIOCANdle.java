@@ -51,11 +51,6 @@ public class LEDSubsystemIOCANdle implements LEDSubsystemIO {
     }
 
     @Override
-    public void setHardwareColor(RGBWColor color) {
-        setHardwareColor(color, 1.0);
-    }
-
-    @Override
     public void setRainbow() {
         candle.setControl(rainbowAnimation);
     }
