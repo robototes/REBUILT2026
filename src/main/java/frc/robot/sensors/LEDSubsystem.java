@@ -22,7 +22,7 @@ public class LEDSubsystem extends SubsystemBase {
         DEFAULT;
     }
 
-    public enum LEDPattern {
+    private enum LEDPattern {
         SOLID,
         ALTERNATE,
         RAINBOW
