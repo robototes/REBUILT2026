@@ -96,12 +96,10 @@ public class LEDSubsystem extends SubsystemBase {
             : secondaryColor.toHexString();
     }
 
-    @AutoLogOutput(key = "LED/Interval")
     public double getInterval() {
         return interval;
     }
 
-    @AutoLogOutput(key = "LED/LastToggleTime")
     public double getLastToggleTime() {
         return lastToggleTime;
     }
