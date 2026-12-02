@@ -9,11 +9,12 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.FieldObject2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -29,16 +30,27 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
+/**
+ * Fuses Limelight MegaTag1/MegaTag2 observations into the drivetrain pose estimator.
+ *
+ * <p>Pipeline per new frame: stale/sanity gates -> quality gates -> odometry residual (sampled AT
+ * the frame timestamp, before the measurement is applied) -> std dev model (distance, baseline,
+ * viewing angle, spread, motion, innovation) -> corroborated reset or addVisionMeasurement.
+ */
 public class VisionSubsystem extends SubsystemBase {
 
   private static final String[] CAMERA_NAMES = {
     Hardware.LIMELIGHT_A, Hardware.LIMELIGHT_B, Hardware.LIMELIGHT_C
   };
+  private static final int NUM_CAMS = 3;
   private static final int CAM_A = 0;
   private static final int CAM_B = 1;
   private static final int CAM_C = 2;
-  private static final TagObservation[] EMPTY_FIDUCIALS = new TagObservation[0];
-  private static final PoseObservation[] EMPTY_POSES = new PoseObservation[0];
+  private static final int MT1 = 0;
+  private static final int MT2 = 1;
+
+  private static final TagObservation[] NO_TAGS = new TagObservation[0];
+  private static final PoseObservation[] NO_POSES = new PoseObservation[0];
 
   public boolean limelightaOnline = false;
   public boolean limelightbOnline = false;
@@ -46,87 +58,108 @@ public class VisionSubsystem extends SubsystemBase {
 
   private static final String VISION_TABLE = "vision/";
 
+  // ---------------------------------------------------------------- tunables
   private static LoggedNetworkNumber A_XY_MT2 =
       new LoggedNetworkNumber("Tuning/vision/A_XY_MT2", 0.07);
   private static LoggedNetworkNumber A_XY_MT1 =
       new LoggedNetworkNumber("Tuning/vision/A_XY_MT1", 0.09);
   private static LoggedNetworkNumber P_XY = new LoggedNetworkNumber("Tuning/vision/P_XY", 1.4);
-
-  // MT1 penalty multiplier for the full 6DOF solve bleeding rotation into translation.
-  // 1.3 is a reasonable starting point — increase if MT1 is overconfident vs MT2.
   private static LoggedNetworkNumber MT1_ROTATION_PENALTY =
-      new LoggedNetworkNumber("/vision/mt1RotationPenalty", 1.3);
-
-  // Minimum angular baseline (radians) below which we treat the geometry as degenerate.
-  // Prevents division explosion for nearly-collinear tags or single-tag observations.
-  private static final double MIN_ANGULAR_BASELINE = 0.05;
-
-  // How much to reduce std devs when defense slip is detected.
-  // <1.0 = trust vision more (0.5 = half the std dev = 4x the filter weight).
-  // Tune this at practice with someone actively defending.
+      new LoggedNetworkNumber("Tuning/vision/mt1RotationPenalty", 1.3);
   private static LoggedNetworkNumber DEFENSE_STD_DEV_SCALE =
       new LoggedNetworkNumber("Tuning/vision/defenseStdDevScale", 0.5);
 
-  private static class VisionConstants {
-    private static final double STD_DEVS_MT1_THETA = Math.PI / 60;
+  // Effective timing jitter between camera timestamp and odometry (seconds). Turns speed into
+  // position error: sigma_motion = (v + w * cameraRadius) * jitter. Calibrate with the
+  // residual-vs-speed plots from your logs.
+  private static LoggedNetworkNumber LATENCY_JITTER_SEC =
+      new LoggedNetworkNumber("Tuning/vision/latencyJitterSec", 0.015);
 
-    // Ambiguity gating
-    private static final double MAX_AMBIGUITY = 0.4;
+  // Expected Limelight "ta" (percent of image) * distance^2 for a tag viewed head-on.
+  // CALIBRATE: log ta*distToCamera^2 over a drive and use roughly its 95th percentile.
+  // Too low = no viewing-angle penalty. Too high = uniform inflation.
+  private static LoggedNetworkNumber TAG_AREA_K =
+      new LoggedNetworkNumber("Tuning/vision/tagAreaK", 2.5);
+
+  // Smoothed odometry-vs-vision residual (m) above which we assume odometry is being corrupted.
+  private static LoggedNetworkNumber DEFENSE_RESIDUAL_ENTER =
+      new LoggedNetworkNumber("Tuning/vision/defenseResidualEnter", 0.25);
+
+  private static class VisionConstants {
+    // MT1 theta base std and the condition number (dist / baseline) at which it starts growing.
+    private static final double STD_DEVS_MT1_THETA = Math.PI / 60;
+    private static final double THETA_CONDITION_REF = 15.0;
+
+    // Floor for the angular baseline proxy (tagSpan / avgDist, radians).
+    private static final double MIN_ANGULAR_BASELINE = 0.05;
+
+    // Ambiguity is a single-tag PnP concept; only gate on it when tagCount == 1.
+    private static final double MAX_AMBIGUITY_SINGLE = 0.25;
 
     // Range gates
-    private static final double MAX_DISTANCE_MT1 = 2.0;
-    private static final double MAX_DISTANCE_MT2 = 5.0;
+    private static final double MAX_DISTANCE_MT2_SINGLE = 5.0;
+    private static final double MAX_DISTANCE_MT2_MULTI = 7.0;
+    private static final double MAX_DISTANCE_MT1_MULTI = 4.5;
 
-    // Pose 3D sanity
-    private static final double ROTATION_TOLERANCE = 12.0;
+    // Pose sanity
+    private static final double ROTATION_TOLERANCE = 12.0; // degrees (roll/pitch)
+    private static final double Z_TOLERANCE = 0.5; // meters
 
-    // Field boundary
-    private static final double FIELD_MARGIN = 0.5;
-    private static final double FIELD_X_MAX =
-        AllianceUtils.FIELD_LAYOUT.getFieldLength() + FIELD_MARGIN;
-    private static final double FIELD_Y_MAX =
-        AllianceUtils.FIELD_LAYOUT.getFieldWidth() + FIELD_MARGIN;
+    // Angular rate gates (rad/s). Hard reject matches Limelight's own 720 deg/s example.
+    // Tighten from your residual-vs-omega data.
+    private static final double MAX_OMEGA_REJECT = Math.toRadians(720);
+    private static final double BLUR_SOFT_OMEGA = 6.0;
 
-    // Normal vision-to-vision plausibility limit
-    private static final double MAX_VISION_IMPLIED_SPEED = 7.0; // m/s
+    // Field boundary: robot center cannot be outside the walls
+    private static final double FIELD_MARGIN = 0.2;
+    private static final double ODOM_FIELD_MARGIN = 0.5;
 
-    // Under defense, robots can be shoved rapidly by contact.
-    // The gate is widened but not eliminated — 12 m/s is still physically impossible.
-    private static final double MAX_VISION_IMPLIED_SPEED_DEFENSE = 12.0; // m/s
+    // Vision-to-vision plausibility
+    private static final double MAX_VISION_IMPLIED_SPEED = 7.0;
+    private static final double MAX_VISION_IMPLIED_SPEED_DEFENSE = 12.0;
 
     // Inter-tag consistency
-    private static final double SPREAD_REJECT = 0.50; // meters RMS — hard reject
-    private static final double SPREAD_INFLATE_START = 0.10; // meters RMS — begin inflation
+    private static final double SPREAD_REJECT = 0.50;
+    private static final double SPREAD_INFLATE_START = 0.10;
 
-    // Odometry reset thresholds
+    // MT1 heading vs odometry heading at the frame time. Larger = distrust MT1 theta.
+    private static final double MT1_HEADING_REJECT = Math.toRadians(20);
+
+    // Innovation (vision vs odometry AT FRAME TIME)
+    private static final double INNOVATION_SOFT = 0.5; // inflate std beyond this
+    private static final double INNOVATION_HARD = 1.5; // needs corroboration
+    private static final double INNOVATION_HARD_DEFENSE = 2.5;
+    private static final double CORROBORATION_MAX_AGE = 0.5; // s
+    private static final double CORROBORATION_AGREE = 0.25; // m
+
+    // Cross-camera agreement
+    private static final double CROSS_CAM_WINDOW = 0.05; // s
+    private static final double CROSS_CAM_BASE = 0.3; // m (plus speed * dt)
+    private static final double CROSS_CAM_INFLATION = 2.0;
+
+    // Enabled + stationary: odometry isn't drifting, so don't let vision jitter the pose.
+    private static final double STATIONARY_SPEED = 0.05;
+    private static final double STATIONARY_INFLATION = 2.0;
+
+    // MT1/MT2 from the same image differ by well under a frame period
+    private static final double PAIR_TOLERANCE = 0.005; // s
+
+    // Reset trust bars
     private static final double RESET_MAX_AMBIGUITY = 0.15;
     private static final int RESET_MIN_TAGS = 2;
+    private static final double HIGH_CONF_MAX_DIST = 4.0;
+    private static final double RESET_COOLDOWN = 0.5; // s, shared by every reset path
 
-    // Shared cooldown between all translation resets (off-field and defense).
-    // Prevents thrashing when vision and odometry disagree rapidly.
-    private static final double RESET_COOLDOWN = 0.5; // seconds
-
-    // DEFENSE_SPIN_OMEGA: high rotational speed with low translation suggests
-    // being spun by an opponent rather than self-powered turning.
-    // DEFENSE_SPIN_MAX_TRANSLATION: upper bound on translation speed to
-    // qualify the spin signal.
-    // DEFENSE_DIVERGE_BASE: minimum vision-odometry gap (meters) before the
-    // disagreement signal fires regardless of elapsed time.
-    // DEFENSE_DRIFT_RATE: expected odometry drift per second under normal
-    // wheel noise — disagreement above (rate × dt + base) is attributed to slip.
+    // Defense detection
     private static final double DEFENSE_SPIN_OMEGA = 2.5; // rad/s
     private static final double DEFENSE_SPIN_MAX_TRANSLATION = 1.0; // m/s
-    private static final double DEFENSE_DIVERGE_BASE = 0.30; // meters
-    private static final double DEFENSE_DRIFT_RATE = 0.02; // meters per second
+    private static final double RESIDUAL_EMA_ALPHA = 0.3;
+    private static final double RESIDUAL_VALID_WINDOW = 0.5; // s without trusted frames -> ignore
+    private static final double DEFENSE_RESIDUAL_EXIT_RATIO = 0.5; // hysteresis
 
-    // Defense hard-reset thresholds. Stricter than the normal reset bar because
-    // a hard snap to a bad vision reading is worse than drifted odometry.
-    // Only fires when odometry disagrees with high-confidence vision by more
-    // than DEFENSE_RESET_DISAGREEMENT meters while underDefense is true.
-    private static final double DEFENSE_RESET_DISAGREEMENT = 0.4; // meters
-    private static final double DEFENSE_RESET_MAX_AMBIGUITY = 0.15;
-    private static final int DEFENSE_RESET_MIN_TAGS = 2;
-    private static final double DEFENSE_RESET_MAX_SPREAD = 0.10; // meters RMS
+    // Defense hard reset (high confidence only)
+    private static final double DEFENSE_RESET_DISAGREEMENT = 0.4; // m
+    private static final double DEFENSE_RESET_MAX_SPREAD = 0.10;
   }
 
   public static final Transform3d COMP_BOT_LEFT_CAMERA =
@@ -143,49 +176,108 @@ public class VisionSubsystem extends SubsystemBase {
           -0.371,
           0.273,
           new Rotation3d(0, Units.degreesToRadians(-20), Units.degreesToRadians(-90)));
+
+  private static final Transform3d[] CAMERA_TRANSFORMS = {
+    COMP_BOT_LEFT_CAMERA, COMP_BOT_FRONT_CAMERA, COMP_BOT_RIGHT_CAMERA
+  };
+
+  // Distance from robot center to each camera (for the rotation -> translation motion term).
+  private static final double[] CAMERA_RADIUS = {
+    Math.hypot(COMP_BOT_LEFT_CAMERA.getX(), COMP_BOT_LEFT_CAMERA.getY()),
+    Math.hypot(COMP_BOT_FRONT_CAMERA.getX(), COMP_BOT_FRONT_CAMERA.getY()),
+    Math.hypot(COMP_BOT_RIGHT_CAMERA.getX(), COMP_BOT_RIGHT_CAMERA.getY())
+  };
+
+  // Precomputed log keys (no string building in the loop).
+  private static final String[] KEY_REJECT = keys("rejectReason");
+  private static final String[] KEY_RESIDUAL = keys("visionError");
+  private static final String[] KEY_SPREAD = keys("tagSpread");
+  private static final String[] KEY_NUM_TAGS = keys("Num targets");
+  private static final String[] KEY_XY_STD = keys("xyStd");
+  private static final String[] KEY_HEADING_ERR = keys("mt1HeadingErrDeg");
+  private static final String[] KEY_CROSS_CAM = keys("crossCamDisagree");
+  private static final String[][] KEY_LAST_TS = {
+    keys("Last timestampMT1"), keys("Last timestampMT2")
+  };
+  private static final String[][] RAW_POSE_KEYS = {
+    keys("rawFieldPose3d_MT1"), keys("rawFieldPose3d_MT2")
+  };
+
+  private static String[] keys(String suffix) {
+    String[] k = new String[CAMERA_NAMES.length];
+    for (int i = 0; i < k.length; i++) k[i] = VISION_TABLE + CAMERA_NAMES[i] + "/" + suffix;
+    return k;
+  }
+
   private final Field2d robotField;
   private final FieldObject2d rawVisionFieldObject;
   private final LoggedNetworkBoolean disableVision =
       new LoggedNetworkBoolean("disableVision", false);
 
-  private static final String RAW_POSE_KEY_A = "vision/rawFieldPose3dA";
-  private static final String RAW_POSE_KEY_B = "vision/rawFieldPose3dB";
-  private static final String RAW_POSE_KEY_C = "vision/rawFieldPose3dC";
-  private static final String[] RAW_POSE_KEYS = {RAW_POSE_KEY_A, RAW_POSE_KEY_B, RAW_POSE_KEY_C};
+  /** Per-camera, per-solve-mode processing state (derived from measurements, not hardware). */
+  private static final class CameraState {
+    final double[] lastSeenTs = new double[2];
+    final Pose2d[] lastPose = new Pose2d[2];
+    final double[] lastPoseTs = new double[2];
+    final double[] lastAcceptedTs = new double[2];
+    Pose2d lastAcceptedPose = null; // any mode, for cross-camera agreement
+    double lastAcceptedAnyTs = 0;
+  }
 
-  /**
-   * Per-camera processing state. This used to live inside LLCamera. It is derived from accepted
-   * measurements (not from hardware).
-   */
-  private static class CameraState {
-    double lastTimestampMT1 = 0;
-    double lastTimestampMT2 = 0;
-    Pose2d lastPoseMT1 = null;
-    Pose2d lastPoseMT2 = null;
+  /** Everything we learn about one observation before deciding what to do with it. */
+  private static final class Candidate {
+    PoseObservation obs;
+    boolean mt2;
+    Pose2d pose;
+    Pose2d odomAtFrame; // null if the estimator has no sample at that time
+    boolean hasResidual;
+    double residual;
+    double spread;
+    double maxAmbiguity;
+    double xyStd;
+    double thetaStd = Double.MAX_VALUE;
+    boolean visionTrusted; // basic bar used for the off-field reset
+    boolean highConfidence; // strict bar used for defense / corroborated resets
+    boolean largeInnovation;
+    String reject = null; // non-null = rejected
+    String note = null; // accepted, with a note (e.g. a reset reason)
   }
 
   private final VisionIO[] io;
   private final VisionIOInputsAutoLogged[] inputs;
   private final CameraState[] cameraStates;
+  private final CommandSwerveDrivetrain drivetrain;
+  private ShowVisionOnField m_showVisionOnField;
 
+  // Last accepted measurement (any camera, any mode)
   private double lastTimestampSeconds = 0;
   private Pose2d lastFieldPose = null;
-  private CommandSwerveDrivetrain drivetrain;
 
-  // Shared cooldown timestamps for all translation resets (off-field and defense).
-  // Using a single timestamp prevents multiple cameras from both firing a reset
-  // in the same loop cycle, and closes the latent bug where maybeResetToVision
-  // could fire on every loop iteration when conditions were persistently met.
-  private double lastResetTimestampMT1 = 0;
-  private double lastResetTimestampMT2 = 0;
+  // Per-loop context
+  private Pose2d odomNow = new Pose2d();
+  private double speed = 0; // m/s
+  private double omega = 0; // rad/s
 
-  private record VisionPoseTracking(ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
+  // Defense detection state
+  private double residualEma = 0;
+  private double lastResidualTime = 0;
+  private boolean residualLatched = false;
 
-  private VisionPoseTracking visionPoseTracking;
-  private ShowVisionOnField m_showVisionOnField;
+  // Shared reset state
+  private double lastResetTime = 0;
+
+  // Corroboration buffer for large-innovation frames
+  private boolean pendingValid = false;
+  private Pose2d pendingPose = null;
+  private double pendingTs = 0;
+
+  private int loopCount = 0;
 
   // Locked to 3 ios
   public VisionSubsystem(CommandSwerveDrivetrain drivetrain, VisionIO[] io) {
+    if (io.length != NUM_CAMS) {
+      throw new IllegalArgumentException("VisionSubsystem expects exactly " + NUM_CAMS + " IOs");
+    }
     this.drivetrain = drivetrain;
     this.io = io;
     inputs = new VisionIOInputsAutoLogged[io.length];
@@ -199,27 +291,11 @@ public class VisionSubsystem extends SubsystemBase {
     robotField = new Field2d();
     SmartDashboard.putData(robotField);
     rawVisionFieldObject = robotField.getObject("RawVision");
-
-    Logger.recordOutput("vision/limelight-a/Last timestampMT1", 0.0);
-    Logger.recordOutput("vision/limelight-b/Last timestampMT1", 0.0);
-    Logger.recordOutput("vision/limelight-c/Last timestampMT1", 0.0);
-    Logger.recordOutput("vision/limelight-a/Last timestampMT2", 0.0);
-    Logger.recordOutput("vision/limelight-b/Last timestampMT2", 0.0);
-    Logger.recordOutput("vision/limelight-c/Last timestampMT2", 0.0);
-    Logger.recordOutput("vision/limelight-a/Num targets", 0);
-    Logger.recordOutput("vision/limelight-b/Num targets", 0);
-    Logger.recordOutput("vision/limelight-c/Num targets", 0);
-    Logger.recordOutput("vision/limelight-a/time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-b/time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-c/time since last reading", 0.0);
   }
 
   @Override
-  /** Must be called once per robot loop. */
   public void periodic() {
-
-    // 1. Read + log inputs (or load them from the log in replay). This always runs, even when
-    //    vision is disabled, so the log stays complete.
+    // 1. Read + log inputs (or load them from the log in replay). Always runs.
     for (int i = 0; i < io.length; i++) {
       io[i].updateInputs(inputs[i]);
       Logger.processInputs(VISION_TABLE + CAMERA_NAMES[i], inputs[i]);
@@ -227,14 +303,16 @@ public class VisionSubsystem extends SubsystemBase {
 
     // 2. Logic + outputs
     if (getDisableVision()) {
-      for (String name : CAMERA_NAMES) {
-        Logger.recordOutput("/vision/" + name + "/rejectReason", "vision-disabled");
-        for (int i = 0; i < io.length; i++) {
-          inputs[i].connected = false;
-          inputs[i].fiducials = EMPTY_FIDUCIALS;
-          inputs[i].poseObservations = EMPTY_POSES;
-        }
+      for (int i = 0; i < io.length; i++) {
+        Logger.recordOutput(KEY_REJECT[i], "vision-disabled");
+        inputs[i].connected = false;
+        inputs[i].mt1Tags = NO_TAGS;
+        inputs[i].mt2Tags = NO_TAGS;
+        inputs[i].poseObservations = NO_POSES;
       }
+      limelightaOnline = false;
+      limelightbOnline = false;
+      limelightcOnline = false;
       return;
     }
 
@@ -242,71 +320,95 @@ public class VisionSubsystem extends SubsystemBase {
     limelightbOnline = inputs[CAM_B].connected;
     limelightcOnline = inputs[CAM_C].connected;
 
-    visionPoseTracking =
-        new VisionPoseTracking(drivetrain.inputs.Speeds, new Pose3d(drivetrain.inputs.Pose));
+    odomNow = drivetrain.inputs.Pose;
+    ChassisSpeeds speeds = drivetrain.inputs.Speeds;
+    speed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    omega = Math.abs(speeds.omegaRadiansPerSecond);
 
-    // Compute defense state once per update cycle so all cameras see the same value.
-    // isUnderDefense() uses lastFieldPose and visionPoseTracking, both of which are
-    // set before any camera processes — this is intentional.
-    boolean underDefense = isUnderDefense(visionPoseTracking);
+    // Computed once so every camera sees the same value this cycle.
+    boolean underDefense = computeUnderDefense();
     Logger.recordOutput("vision/underDefense", underDefense);
+    Logger.recordOutput("vision/residualEma", residualEma);
 
-    processCamera(CAM_A, visionPoseTracking, underDefense, COMP_BOT_LEFT_CAMERA);
-    processCamera(CAM_B, visionPoseTracking, underDefense, COMP_BOT_FRONT_CAMERA);
-    processCamera(CAM_C, visionPoseTracking, underDefense, COMP_BOT_RIGHT_CAMERA);
-    updateCameraView(visionPoseTracking);
+    for (int i = 0; i < NUM_CAMS; i++) processCamera(i, underDefense);
+
+    if ((loopCount++ % 5) == 0) updateCameraView();
   }
 
-  private void processCamera(
-      int cameraIndex,
-      VisionPoseTracking visionPoseTracking,
-      boolean underDefense,
-      Transform3d cameraTransform3d) {
-    VisionIOInputsAutoLogged cameraInputs = inputs[cameraIndex];
-    if (!cameraInputs.connected) return;
+  // ------------------------------------------------------------------ per camera
 
-    TagObservation[] fiducials = cameraInputs.fiducials;
-    double maxAmbiguity = getMaxAmbiguity(fiducials);
+  private void processCamera(int cam, boolean underDefense) {
+    VisionIOInputsAutoLogged in = inputs[cam];
+    if (!in.connected) return;
 
-    // Observations are processed MT1 then MT2.
-    for (PoseObservation observation : cameraInputs.poseObservations) {
-      processLimelight(
-          observation,
-          cameraIndex,
-          maxAmbiguity,
-          visionPoseTracking,
-          fiducials,
-          underDefense,
-          cameraTransform3d);
+    PoseObservation mt1 = null;
+    PoseObservation mt2 = null;
+    for (PoseObservation o : in.poseObservations) {
+      if (o == null || o.tagCount() <= 0) continue;
+      if (o.type() == PoseObservationType.MEGATAG_2) mt2 = o;
+      else mt1 = o;
     }
-  }
 
-  private void processLimelight(
-      PoseObservation observation,
-      int cameraIndex,
-      double maxAmbiguity,
-      VisionPoseTracking visionPoseTracking,
-      TagObservation[] fiducials,
-      boolean underDefense,
-      Transform3d cameraTransform3d) {
+    Candidate c1 = mt1 != null ? evaluate(cam, mt1, in.mt1Tags, underDefense) : null;
+    Candidate c2 = mt2 != null ? evaluate(cam, mt2, in.mt2Tags, underDefense) : null;
 
-    if (observation == null || observation.tagCount() <= 0) return;
-    boolean visionReset = false;
-
-    String cameraName = CAMERA_NAMES[cameraIndex] + "/";
-    CameraState state = cameraStates[cameraIndex];
-    boolean isMegaTag2 = observation.type() == PoseObservationType.MEGATAG_2;
-    Pose3d pose3d = observation.pose();
-    double timestamp = observation.timestamp();
-
-    Logger.recordOutput(RAW_POSE_KEYS[cameraIndex] + (isMegaTag2 ? "_MT2" : "_MT1"), pose3d);
-
-    Pose2d visionPose2d = pose3d.toPose2d();
-    if (timestamp == (isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1)) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "stale-timestamp", isMegaTag2);
+    // MT1 and MT2 from the same image are NOT independent. Fuse them into one measurement:
+    // translation from MT2 (gyro-locked, better), heading from MT1 (only when it passed).
+    if (c1 != null
+        && c2 != null
+        && c1.reject == null
+        && c2.reject == null
+        && Math.abs(mt1.timestamp() - mt2.timestamp()) < VisionConstants.PAIR_TOLERANCE) {
+      c2.pose = new Pose2d(c2.pose.getTranslation(), c1.pose.getRotation());
+      c2.thetaStd = c1.thetaStd;
+      c1.reject = "fused-into-mt2";
+      publish(cam, c1);
+      commit(cam, c2, underDefense);
       return;
     }
 
+    if (c1 != null) commit(cam, c1, underDefense);
+    if (c2 != null) commit(cam, c2, underDefense);
+  }
+
+  // ------------------------------------------------------------------ evaluation
+
+  private Candidate evaluate(
+      int cam, PoseObservation obs, TagObservation[] tags, boolean underDefense) {
+    Candidate c = new Candidate();
+    c.obs = obs;
+    c.mt2 = obs.type() == PoseObservationType.MEGATAG_2;
+    int mode = c.mt2 ? MT2 : MT1;
+    Pose3d pose3d = obs.pose();
+    c.pose = pose3d.toPose2d();
+    double ts = obs.timestamp();
+    CameraState st = cameraStates[cam];
+
+    Logger.recordOutput(RAW_POSE_KEYS[mode][cam], pose3d);
+
+    // ---- cheap gates
+    if (ts <= st.lastSeenTs[mode]) {
+      c.reject = "stale-timestamp";
+      return c;
+    }
+    st.lastSeenTs[mode] = ts;
+
+    if (tags == null || tags.length == 0) {
+      c.reject = "no-tag-data";
+      return c;
+    }
+    if (!c.mt2 && obs.tagCount() < 2) {
+      c.reject = "mt1-single-tag"; // the old formula gave these ~3 m std anyway
+      return c;
+    }
+    if (ts < lastResetTime) {
+      c.reject = "pre-reset-frame"; // captured before the last reset; the estimator history is gone
+      return c;
+    }
+    if (omega > VisionConstants.MAX_OMEGA_REJECT) {
+      c.reject = "angular-rate";
+      return c;
+    }
     if (!MathUtil.isNear(
             0,
             pose3d.getRotation().getX(),
@@ -314,159 +416,358 @@ public class VisionSubsystem extends SubsystemBase {
         || !MathUtil.isNear(
             0,
             pose3d.getRotation().getY(),
-            Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
-        || (lastFieldPose != null && lastFieldPose.equals(visionPose2d))) {
-      publishDiagnostics(
-          observation, visionPose2d, cameraIndex, "impossible-rotation or height", isMegaTag2);
-      return;
+            Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))) {
+      c.reject = "impossible-rotation";
+      return c;
+    }
+    if (Math.abs(pose3d.getZ()) > VisionConstants.Z_TOLERANCE) {
+      c.reject = "impossible-height";
+      return c;
+    }
+    if (!isPoseOnField(c.pose, VisionConstants.FIELD_MARGIN)) {
+      c.reject = "off-field";
+      return c;
+    }
+    if (!isVelocityPlausible(c.pose, ts, st.lastPose[mode], st.lastPoseTs[mode], underDefense)) {
+      c.reject = "velocity-implausible";
+      return c;
     }
 
-    if (!isPoseOnField(visionPose2d)) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "off-field", isMegaTag2);
-      return;
+    // ---- tag quality
+    int tagCount = obs.tagCount();
+    c.spread = getMultiTagSpread(tags, pose3d, AllianceUtils.FIELD_LAYOUT);
+    if (c.spread > VisionConstants.SPREAD_REJECT) {
+      Logger.recordOutput(KEY_SPREAD[cam], c.spread);
+      c.reject = "inter-tag-inconsistent";
+      return c;
     }
+    c.maxAmbiguity = getMaxAmbiguity(tags);
+    double avgDist = obs.averageTagDistance();
+    if (avgDist <= 0.01) avgDist = meanDistance(tags);
 
-    Pose2d lastVisionPose = isMegaTag2 ? state.lastPoseMT2 : state.lastPoseMT1;
-    if (!isVelocityPlausible(
-        visionPose2d,
-        timestamp,
-        lastVisionPose,
-        isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1,
-        underDefense)) {
-      publishDiagnostics(
-          observation, visionPose2d, cameraIndex, "velocity-implausible", isMegaTag2);
-      return;
-    }
-
-    double spread = getMultiTagSpread(fiducials, pose3d, AllianceUtils.FIELD_LAYOUT);
-    if (spread > VisionConstants.SPREAD_REJECT) {
-      Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
-      publishDiagnostics(
-          observation, visionPose2d, cameraIndex, "inter-tag-inconsistent", isMegaTag2);
-      return;
-    }
-
-    double avgTagDist = observation.averageTagDistance();
-    Matrix<N3, N1> stdDevs;
-    if (isMegaTag2) {
-      stdDevs =
-          getEstimationStdDevsLimelightMT2(
-              avgTagDist, observation.tagCount(), maxAmbiguity, fiducials, cameraName);
+    if (tagCount == 1) {
+      if (c.maxAmbiguity >= VisionConstants.MAX_AMBIGUITY_SINGLE) {
+        c.reject = "ambiguity";
+        return c;
+      }
+      if (c.mt2 && avgDist > VisionConstants.MAX_DISTANCE_MT2_SINGLE) {
+        c.reject = "range";
+        return c;
+      }
     } else {
-      stdDevs =
-          getEstimationStdDevsLimelightMT1(
-              avgTagDist,
-              observation.tagCount(),
-              maxAmbiguity,
-              fiducials,
-              cameraName,
-              visionPoseTracking.drivePose3d,
-              cameraTransform3d);
+      double maxDist =
+          c.mt2 ? VisionConstants.MAX_DISTANCE_MT2_MULTI : VisionConstants.MAX_DISTANCE_MT1_MULTI;
+      if (avgDist > maxDist) {
+        c.reject = "range";
+        return c;
+      }
     }
 
-    if (stdDevs.get(0, 0) >= Double.MAX_VALUE) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "ambiguity-or-range", isMegaTag2);
+    // ---- odometry residual at the frame time, BEFORE this measurement is applied
+    var odomOpt = drivetrain.samplePoseAt(Utils.fpgaToCurrentTime(ts));
+    c.odomAtFrame = odomOpt.orElse(null);
+    boolean trustedForDefense =
+        tagCount >= 2
+            && c.spread < VisionConstants.SPREAD_INFLATE_START
+            && omega < VisionConstants.BLUR_SOFT_OMEGA;
+    if (c.odomAtFrame != null) {
+      c.hasResidual = true;
+      c.residual = c.odomAtFrame.getTranslation().getDistance(c.pose.getTranslation());
+      if (trustedForDefense) updateResidualEma(c.residual);
+    }
+
+    boolean headingOk = true;
+    if (!c.mt2 && c.odomAtFrame != null) {
+      double headingErr =
+          Math.abs(
+              MathUtil.angleModulus(
+                  c.pose.getRotation().getRadians() - c.odomAtFrame.getRotation().getRadians()));
+      Logger.recordOutput(KEY_HEADING_ERR[cam], Math.toDegrees(headingErr));
+      headingOk = headingErr < VisionConstants.MT1_HEADING_REJECT;
+    }
+
+    c.visionTrusted =
+        c.maxAmbiguity < VisionConstants.RESET_MAX_AMBIGUITY
+            && tagCount >= VisionConstants.RESET_MIN_TAGS;
+    c.highConfidence =
+        c.visionTrusted
+            && c.spread < VisionConstants.DEFENSE_RESET_MAX_SPREAD
+            && avgDist < VisionConstants.HIGH_CONF_MAX_DIST
+            && omega < VisionConstants.BLUR_SOFT_OMEGA;
+
+    double hard =
+        underDefense ? VisionConstants.INNOVATION_HARD_DEFENSE : VisionConstants.INNOVATION_HARD;
+    c.largeInnovation = c.hasResidual && lastFieldPose != null && c.residual > hard;
+
+    // ---- std devs
+    double ambInflation =
+        tagCount == 1 ? 1.0 / Math.pow(1.0 - Math.min(c.maxAmbiguity, 0.95), 2.0) : 1.0;
+    double xy;
+    double theta = -1; // <= 0 means "don't use vision heading"
+    if (c.mt2) {
+      double harmonic = computeHarmonicSum(tags);
+      if (harmonic <= 0) harmonic = 1.0 / (avgDist * avgDist + 1e-6);
+      xy = A_XY_MT2.get() * Math.pow(avgDist, P_XY.get()) / Math.sqrt(harmonic) * ambInflation;
+    } else {
+      // tagSpan / avgDist is the angular baseline proxy straight from the solve (no dependence on
+      // the odometry estimate, so there's no circularity). Retune A_XY_MT1 against your logs.
+      double baseline =
+          Math.max(obs.tagSpan() / Math.max(avgDist, 0.1), VisionConstants.MIN_ANGULAR_BASELINE);
+      double condition = avgDist / baseline;
+      xy = A_XY_MT1.get() * condition * ambInflation * MT1_ROTATION_PENALTY.get();
+      if (headingOk) {
+        theta =
+            VisionConstants.STD_DEVS_MT1_THETA
+                * Math.max(1.0, condition / VisionConstants.THETA_CONDITION_REF);
+      }
+    }
+
+    // Viewing angle: oblique tags are noisier than distance alone suggests.
+    double view = viewInflation(tags);
+    xy *= view;
+    if (theta > 0) theta *= view;
+
+    // Inter-tag spread
+    if (c.spread > VisionConstants.SPREAD_INFLATE_START) {
+      double f = Math.pow(c.spread / VisionConstants.SPREAD_INFLATE_START, 2.0);
+      xy *= f;
+      if (theta > 0) theta *= f;
+    }
+
+    // Under defense, trust high-quality vision more. Never for single-tag or blurred frames.
+    if (underDefense && trustedForDefense) {
+      xy *= DEFENSE_STD_DEV_SCALE.get();
+    }
+
+    // Motion: latency jitter turns speed and rotation into position error.
+    double jitter = LATENCY_JITTER_SEC.get();
+    xy = Math.hypot(xy, (speed + omega * CAMERA_RADIUS[cam]) * jitter);
+    if (theta > 0) theta = Math.hypot(theta, omega * jitter);
+
+    // Stationary and enabled: odometry isn't drifting, don't let vision jitter the pose.
+    if (DriverStation.isEnabled()
+        && speed < VisionConstants.STATIONARY_SPEED
+        && omega < VisionConstants.STATIONARY_SPEED) {
+      xy *= VisionConstants.STATIONARY_INFLATION;
+    }
+
+    // Soft innovation penalty. Skipped under defense: odometry is the suspect there.
+    if (!underDefense
+        && c.hasResidual
+        && c.residual > VisionConstants.INNOVATION_SOFT
+        && !c.largeInnovation) {
+      xy *= c.residual / VisionConstants.INNOVATION_SOFT;
+    }
+
+    // Cross-camera agreement: if another camera accepted a frame at nearly the same time and
+    // disagrees by more than motion can explain, distrust this one.
+    for (int j = 0; j < NUM_CAMS; j++) {
+      if (j == cam) continue;
+      CameraState o = cameraStates[j];
+      if (o.lastAcceptedPose == null) continue;
+      double dt = Math.abs(ts - o.lastAcceptedAnyTs);
+      if (dt > VisionConstants.CROSS_CAM_WINDOW) continue;
+      double d = o.lastAcceptedPose.getTranslation().getDistance(c.pose.getTranslation());
+      if (d > VisionConstants.CROSS_CAM_BASE + speed * dt) {
+        xy *= VisionConstants.CROSS_CAM_INFLATION;
+        Logger.recordOutput(KEY_CROSS_CAM[cam], d);
+        break;
+      }
+    }
+
+    c.xyStd = xy;
+    c.thetaStd = theta > 0 ? theta : Double.MAX_VALUE;
+    if (!Double.isFinite(c.xyStd)) {
+      c.reject = "bad-std";
+    }
+    return c;
+  }
+
+  // ------------------------------------------------------------------ commit
+
+  private void commit(int cam, Candidate c, boolean underDefense) {
+    if (c.reject != null) {
+      publish(cam, c);
       return;
     }
+    int mode = c.mt2 ? MT2 : MT1;
+    double ts = c.obs.timestamp();
 
-    if (underDefense) {
-      stdDevs = stdDevs.times(DEFENSE_STD_DEV_SCALE.get());
+    // ---- reset decision
+    String resetReason = null;
+    if (!isPoseOnField(odomNow, VisionConstants.ODOM_FIELD_MARGIN) && c.visionTrusted) {
+      resetReason = "odometry-reset";
+    } else if (underDefense
+        && c.highConfidence
+        && c.hasResidual
+        && c.residual > VisionConstants.DEFENSE_RESET_DISAGREEMENT) {
+      resetReason = "odometry-reset-defense";
+    } else if (c.largeInnovation) {
+      // A frame that disagrees hugely with odometry is either a kidnapped robot or a bad solve
+      // (mirrored/symmetric tags). Only believe it if a second, independent frame agrees.
+      if (!c.highConfidence) {
+        c.reject = "innovation-low-confidence";
+        publish(cam, c);
+        return;
+      }
+      if (isCorroborated(c)) {
+        resetReason = "odometry-reset-corroborated";
+      } else {
+        pendingValid = true;
+        pendingPose = c.pose;
+        pendingTs = ts;
+        c.reject = "innovation-uncorroborated";
+        publish(cam, c);
+        return;
+      }
     }
 
-    if (spread > VisionConstants.SPREAD_INFLATE_START) {
-      double spreadInflation = Math.pow(spread / VisionConstants.SPREAD_INFLATE_START, 2.0);
-      stdDevs = stdDevs.times(spreadInflation);
+    if (resetReason != null) {
+      if (tryReset(c, resetReason)) {
+        c.note = resetReason;
+        markAccepted(cam, mode, c);
+        publish(cam, c);
+        return; // do NOT also apply it as a measurement
+      }
+      if (c.largeInnovation) {
+        c.reject = "reset-cooldown";
+        publish(cam, c);
+        return;
+      }
+      // cooldown active on a non-large frame: fall through to a normal measurement
     }
+
+    // ---- normal measurement
+    Matrix<N3, N1> stdDevs = VecBuilder.fill(c.xyStd, c.xyStd, c.thetaStd);
+    drivetrain.addVisionMeasurement(c.pose, Utils.fpgaToCurrentTime(ts), stdDevs);
+    robotField.setRobotPose(drivetrain.inputs.Pose);
 
     if (m_showVisionOnField != null) {
       m_showVisionOnField.showPointInTimeVisionEstimate(
           ShowVisionOnField.FieldType.SIMULATION_FIELD,
-          cameraName,
-          isMegaTag2,
-          java.util.Optional.of(pose3d.toPose2d()));
+          CAMERA_NAMES[cam],
+          c.mt2,
+          java.util.Optional.of(c.pose));
     }
 
-    visionReset =
-        maybeResetToVision(
-            visionPose2d,
-            maxAmbiguity,
-            observation.tagCount(),
-            spread,
-            cameraName,
-            underDefense,
-            observation.type().equals(PoseObservationType.MEGATAG_2));
+    markAccepted(cam, mode, c);
+    Logger.recordOutput(KEY_XY_STD[cam], c.xyStd);
+    Logger.recordOutput(KEY_SPREAD[cam], c.spread);
+    publish(cam, c);
+  }
 
-    drivetrain.addVisionMeasurement(visionPose2d, Utils.fpgaToCurrentTime(timestamp), stdDevs);
-    robotField.setRobotPose(drivetrain.inputs.Pose);
-
-    if (isMegaTag2) {
-      state.lastPoseMT2 = visionPose2d;
-      state.lastTimestampMT2 = timestamp;
-    } else {
-      state.lastPoseMT1 = visionPose2d;
-      state.lastTimestampMT1 = timestamp;
-    }
-
-    if (timestamp >= lastTimestampSeconds) {
-      Logger.recordOutput("vision/fieldPose3d", pose3d);
-      lastFieldPose = visionPose2d;
+  private void markAccepted(int cam, int mode, Candidate c) {
+    CameraState st = cameraStates[cam];
+    double ts = c.obs.timestamp();
+    st.lastPose[mode] = c.pose;
+    st.lastPoseTs[mode] = ts;
+    st.lastAcceptedTs[mode] = ts;
+    st.lastAcceptedPose = c.pose;
+    st.lastAcceptedAnyTs = ts;
+    if (ts >= lastTimestampSeconds) {
+      Logger.recordOutput("vision/fieldPose3d", c.obs.pose());
+      lastFieldPose = c.pose;
       rawVisionFieldObject.setPose(lastFieldPose);
-      lastTimestampSeconds = timestamp;
-    }
-
-    Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
-    if (!visionReset) {
-      publishDiagnostics(observation, visionPose2d, cameraIndex, "none", isMegaTag2);
+      lastTimestampSeconds = ts;
     }
   }
 
-  private boolean isUnderDefense(VisionPoseTracking visionPoseTracking) {
-    if (visionPoseTracking == null) return false;
-    ChassisSpeeds speeds = visionPoseTracking.swerveSpeeds;
-
-    double omega = Math.abs(speeds.omegaRadiansPerSecond);
-    double wheelSpeed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
-    boolean likelySpun =
-        omega > VisionConstants.DEFENSE_SPIN_OMEGA
-            && wheelSpeed < VisionConstants.DEFENSE_SPIN_MAX_TRANSLATION;
-
-    boolean positionDiverged = false;
-    if (lastFieldPose != null) {
-      double timeSinceVision = now() - lastTimestampSeconds;
-      Pose2d drivePose = visionPoseTracking.drivePose3d.toPose2d();
-      double disagreement = lastFieldPose.getTranslation().getDistance(drivePose.getTranslation());
-      double expectedDrift =
-          VisionConstants.DEFENSE_DRIFT_RATE * timeSinceVision
-              + VisionConstants.DEFENSE_DIVERGE_BASE;
-      positionDiverged = disagreement > expectedDrift;
-    }
-
-    return likelySpun || positionDiverged;
+  private boolean isCorroborated(Candidate c) {
+    if (!pendingValid) return false;
+    double ts = c.obs.timestamp();
+    double age = ts - pendingTs;
+    boolean ok =
+        age > 0.003
+            && age < VisionConstants.CORROBORATION_MAX_AGE
+            && pendingPose.getTranslation().getDistance(c.pose.getTranslation())
+                < VisionConstants.CORROBORATION_AGREE;
+    if (ok) pendingValid = false;
+    return ok;
   }
 
   /**
-   * Replay-safe replacement for Timer.getFPGATimestamp(). Logger.getTimestamp() returns
-   * microseconds and follows the logged clock during replay.
+   * Latency-compensated translation reset. The vision pose describes where the robot WAS at the
+   * frame time, so carry it forward by the odometry motion since then. Heading is preserved.
    */
+  private boolean tryReset(Candidate c, String reason) {
+    double now = now();
+    if (now - lastResetTime < VisionConstants.RESET_COOLDOWN) return false;
+
+    Translation2d target = c.pose.getTranslation();
+    if (c.odomAtFrame != null) {
+      target = target.plus(odomNow.getTranslation().minus(c.odomAtFrame.getTranslation()));
+    }
+    drivetrain.resetTranslation(target);
+
+    lastResetTime = now;
+    residualEma = 0;
+    lastResidualTime = 0;
+    residualLatched = false;
+    pendingValid = false;
+    Logger.recordOutput("vision/lastResetReason", reason);
+    Logger.recordOutput("vision/lastResetResidual", c.hasResidual ? c.residual : -1.0);
+    return true;
+  }
+
+  private void publish(int cam, Candidate c) {
+    int mode = c.mt2 ? MT2 : MT1;
+    String reason = c.reject != null ? c.reject : (c.note != null ? c.note : "none");
+    Logger.recordOutput(KEY_REJECT[cam], reason);
+    Logger.recordOutput(KEY_NUM_TAGS[cam], c.obs.tagCount());
+    Logger.recordOutput(KEY_LAST_TS[mode][cam], cameraStates[cam].lastAcceptedTs[mode]);
+    if (c.hasResidual) Logger.recordOutput(KEY_RESIDUAL[cam], c.residual);
+  }
+
+  // ------------------------------------------------------------------ defense
+
+  private void updateResidualEma(double residual) {
+    double now = now();
+    if (lastResidualTime == 0 || now - lastResidualTime > VisionConstants.RESIDUAL_VALID_WINDOW) {
+      residualEma = residual;
+    } else {
+      residualEma =
+          (1 - VisionConstants.RESIDUAL_EMA_ALPHA) * residualEma
+              + VisionConstants.RESIDUAL_EMA_ALPHA * residual;
+    }
+    lastResidualTime = now;
+  }
+
+  /**
+   * Two signals: (1) high rotation with low translation (being spun), and (2) a smoothed residual
+   * between trusted vision and odometry sampled at the SAME timestamp. The residual has no latency
+   * bias, unlike comparing a stale vision pose against current odometry.
+   */
+  private boolean computeUnderDefense() {
+    boolean likelySpun =
+        omega > VisionConstants.DEFENSE_SPIN_OMEGA
+            && speed < VisionConstants.DEFENSE_SPIN_MAX_TRANSLATION;
+
+    boolean residualBad = false;
+    if (lastResidualTime != 0 && now() - lastResidualTime < VisionConstants.RESIDUAL_VALID_WINDOW) {
+      double enter = DEFENSE_RESIDUAL_ENTER.get();
+      double threshold =
+          residualLatched ? enter * VisionConstants.DEFENSE_RESIDUAL_EXIT_RATIO : enter;
+      residualBad = residualEma > threshold;
+    }
+    residualLatched = residualBad;
+    return likelySpun || residualBad;
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  /** Replay-safe clock (follows the logged timestamp during replay). Seconds. */
   private static double now() {
     return Logger.getTimestamp() / 1.0e6;
   }
 
-  /**
-   * Returns true if the pose is within the field boundary plus margin. FIELD_X_MAX and FIELD_Y_MAX
-   * already include FIELD_MARGIN on the positive side.
-   */
-  private boolean isPoseOnField(Pose2d pose) {
-    return pose.getX() >= -VisionConstants.FIELD_MARGIN
-        && pose.getX() <= VisionConstants.FIELD_X_MAX
-        && pose.getY() >= -VisionConstants.FIELD_MARGIN
-        && pose.getY() <= VisionConstants.FIELD_Y_MAX;
+  private boolean isPoseOnField(Pose2d pose, double margin) {
+    return pose.getX() >= -margin
+        && pose.getX() <= AllianceUtils.FIELD_LAYOUT.getFieldLength() + margin
+        && pose.getY() >= -margin
+        && pose.getY() <= AllianceUtils.FIELD_LAYOUT.getFieldWidth() + margin;
   }
 
-  /**
-   * Vision-to-vision velocity plausibility check. Uses per-camera, per-solve-mode last accepted
-   * pose — not odometry. Speed limit is widened under defense contact.
-   */
+  /** Vision-to-vision plausibility using per-camera, per-mode last accepted pose. */
   private boolean isVelocityPlausible(
       Pose2d newPose,
       double newTimestamp,
@@ -475,326 +776,93 @@ public class VisionSubsystem extends SubsystemBase {
       boolean underDefense) {
     if (lastPose == null) return true;
     double dt = newTimestamp - lastTimestamp;
+    // After a long gap this check can't say anything; the odometry innovation gate covers it.
     if (dt <= 0 || dt > 1.0) return true;
     double dist = newPose.getTranslation().getDistance(lastPose.getTranslation());
-    double impliedSpeed = dist / dt;
     double limit =
         underDefense
             ? VisionConstants.MAX_VISION_IMPLIED_SPEED_DEFENSE
             : VisionConstants.MAX_VISION_IMPLIED_SPEED;
-    return impliedSpeed < limit;
+    return dist / dt < limit;
   }
 
   /**
-   * RMS spread of per-tag independent distance estimates vs the reported pose.
-   *
-   * <p>Both sides are full 3D distances: distancePerPose = 3D Euclidean from reported robot origin
-   * (Z=0) to tag (Z=tagHeight) rf.distToRobot() = 3D distance reported by Limelight from robot
-   * origin to tag
-   *
-   * <p>This makes both sides consistent. No camera height constant needed because distToRobot is
-   * already robot-origin referenced (Limelight applies the robot-to-camera transform internally).
-   *
-   * <p>Returns 0.0 for single-tag observations (nothing to compare against). Returns
-   * SPREAD_REJECT+1 if any tag ID is unknown (immediate hard reject).
+   * RMS of (distance implied by the reported pose) - (distance Limelight measured) per tag. Returns
+   * 0 for single-tag, SPREAD_REJECT+1 if any tag ID is unknown.
    */
   private double getMultiTagSpread(
-      TagObservation[] fiducials, Pose3d reportedPose, AprilTagFieldLayout aprilTagFieldLayout) {
-    if (aprilTagFieldLayout == null || fiducials == null || fiducials.length < 2) return 0.0;
-
+      TagObservation[] tags, Pose3d reportedPose, AprilTagFieldLayout layout) {
+    if (layout == null || tags == null || tags.length < 2) return 0.0;
     double sumSqErr = 0;
     int count = 0;
-    for (TagObservation rf : fiducials) {
-      var tagPoseOpt = aprilTagFieldLayout.getTagPose(rf.id());
-      if (tagPoseOpt.isEmpty()) {
-        // Unknown tag ID — could be a misread. Reject the whole observation.
-        return VisionConstants.SPREAD_REJECT + 1.0;
-      }
-      double distancePerPose =
-          reportedPose
-              .getTranslation()
-              .getDistance(tagPoseOpt.get().getTranslation()); // what the pose says
-      double err = distancePerPose - rf.distToRobot();
+    for (TagObservation t : tags) {
+      var tagPose = layout.getTagPose(t.id());
+      if (tagPose.isEmpty()) return VisionConstants.SPREAD_REJECT + 1.0;
+      double implied = reportedPose.getTranslation().getDistance(tagPose.get().getTranslation());
+      double err = implied - t.distToRobot();
       sumSqErr += err * err;
       count++;
     }
-    if (count == 0) return 0.0;
-    return Math.sqrt(sumSqErr / count);
+    return count == 0 ? 0.0 : Math.sqrt(sumSqErr / count);
   }
 
   /**
-   * Computes the maximum pairwise angular separation (radians) between any two visible tags, as
-   * seen from the robot's current odometry pose in the field frame.
-   *
-   * <p>This is the geometric quantity that actually constrains the MT1 PnP solve. Two tags close
-   * together in field space subtend a small angle regardless of distance — the solver cannot
-   * distinguish X from Y error well in that configuration (ill-conditioned). Two tags with a wide
-   * angular baseline give the solver independent depth and lateral constraints.
-   *
-   * <p>We use max pairwise separation rather than RMS because the best-conditioned pair dominates
-   * solver quality — one well-separated pair makes the whole solve tractable.
-   *
-   * <p>Falls back gracefully: returns MIN_ANGULAR_BASELINE for single-tag or collinear observations
-   * rather than zero, so the std dev formula doesn't blow up.
-   *
-   * @param fiducials visible tags from Limelight
-   * @param robotPose current odometry pose (used as proxy for robot position)
-   * @param layout field layout for tag 3D positions
-   * @return maximum angular baseline in radians, floored at MIN_ANGULAR_BASELINE
+   * Viewing-angle inflation (>= 1). Tag image area scales like cos(angle) / d^2, so area * d^2 / K
+   * estimates cos(angle). Needs TAG_AREA_K calibrated from logs.
    */
-  private double computeAngularBaseline(
-      TagObservation[] fiducials,
-      Pose3d robotPose,
-      AprilTagFieldLayout layout,
-      String cameraName,
-      Transform3d cameraTransform3d) {
-    if (fiducials == null || fiducials.length < 2 || layout == null) {
-      return MIN_ANGULAR_BASELINE;
+  private double viewInflation(TagObservation[] tags) {
+    double k = TAG_AREA_K.get();
+    if (k <= 0) return 1.0;
+    double sum = 0;
+    int n = 0;
+    for (TagObservation t : tags) {
+      if (t.distToCamera() <= 0.1 || t.area() <= 0) continue;
+      double ratio = t.area() * t.distToCamera() * t.distToCamera() / k;
+      sum += MathUtil.clamp(ratio, 0.3, 1.0);
+      n++;
     }
+    return n == 0 ? 1.0 : 1.0 / (sum / n);
+  }
 
-    // Pre-fetch valid tag poses to avoid redundant lookups and handle potential nulls
-    Pose3d[] validPoses = new Pose3d[fiducials.length];
-    int validCount = 0;
-    for (TagObservation tag : fiducials) {
-      if (tag == null) continue;
-      var opt = layout.getTagPose(tag.id());
-      if (opt.isPresent()) validPoses[validCount++] = opt.get();
-    }
-
-    if (validCount < 2) {
-      return MIN_ANGULAR_BASELINE;
-    }
-
-    double maxAngularSep = 0.0;
-    Pose3d cameraPose = robotPose.transformBy(cameraTransform3d);
-    for (int i = 0; i < validCount; i++) {
-      double dix = validPoses[i].getX() - cameraPose.getX();
-      double diy = validPoses[i].getY() - cameraPose.getY();
-      double magI = Math.hypot(dix, diy);
-      if (magI < 0.01) continue;
-
-      for (int j = i + 1; j < validCount; j++) {
-        double djx = validPoses[j].getX() - cameraPose.getX();
-        double djy = validPoses[j].getY() - cameraPose.getY();
-        double magJ = Math.hypot(djx, djy);
-        if (magJ < 0.01) continue;
-
-        // Dot product gives cos(angle between vectors).
-        double cosTheta = (dix * djx + diy * djy) / (magI * magJ);
-        double angularSep = Math.acos(Math.max(-1.0, Math.min(1.0, cosTheta)));
-        maxAngularSep = Math.max(maxAngularSep, angularSep);
+  private double meanDistance(TagObservation[] tags) {
+    double sum = 0;
+    int n = 0;
+    for (TagObservation t : tags) {
+      double d = t.distToRobot() > 0.01 ? t.distToRobot() : t.distToCamera();
+      if (d > 0.01) {
+        sum += d;
+        n++;
       }
     }
-
-    Logger.recordOutput("/vision/" + cameraName + "/angularBaselineRad", maxAngularSep);
-    return Math.max(maxAngularSep, MIN_ANGULAR_BASELINE);
+    return n == 0 ? 1.0 : sum / n;
   }
 
-  /**
-   * Resets translation when either: (a) odometry has walked off the field and vision passes a basic
-   * trust bar, or (b) the robot is under defense, vision is high-confidence, and odometry has
-   * drifted beyond DEFENSE_RESET_DISAGREEMENT meters.
-   *
-   * <p>A shared cooldown (RESET_COOLDOWN) prevents both paths from firing more than once per 0.5 s,
-   * closing the latent bug where this could trigger every loop cycle and preventing multi-camera
-   * thrashing under defense contact.
-   *
-   * <p>Heading is always preserved — resetTranslation avoids fighting the gyro.
-   */
-  private boolean maybeResetToVision(
-      Pose2d visionPose,
-      double maxAmbiguity,
-      int tagCount,
-      double spread,
-      String cameraName,
-      boolean underDefense,
-      boolean isMegaTag2) {
-
-    double now = Timer.getFPGATimestamp();
-    if (now - lastResetTimestampMT2 < VisionConstants.RESET_COOLDOWN && isMegaTag2
-        || now - lastResetTimestampMT1 < VisionConstants.RESET_COOLDOWN && !isMegaTag2)
-      return false;
-
-    Pose2d odomPose = drivetrain.getState().Pose;
-    boolean visionTrusted =
-        maxAmbiguity < VisionConstants.RESET_MAX_AMBIGUITY
-            && tagCount >= VisionConstants.RESET_MIN_TAGS
-            && isPoseOnField(visionPose);
-
-    // (a) Original behavior — odometry walked off field
-    if (!isPoseOnField(odomPose) && visionTrusted) {
-      drivetrain.resetTranslation(visionPose.getTranslation());
-      if (isMegaTag2) {
-        lastResetTimestampMT2 = now;
-      } else {
-        lastResetTimestampMT1 = now;
-      }
-      Logger.recordOutput("vision/" + cameraName + "/rejectReason", "odometry-reset");
-      return true;
-    }
-
-    // (b) Defense behavior — high-confidence vision disagrees with drifted odometry.
-    // Thresholds are intentionally tighter than the normal bar: a hard snap to a
-    // bad reading mid-match is worse than temporarily drifted odometry.
-    if (underDefense) {
-      boolean visionHighConfidence =
-          maxAmbiguity < VisionConstants.DEFENSE_RESET_MAX_AMBIGUITY
-              && tagCount >= VisionConstants.DEFENSE_RESET_MIN_TAGS
-              && spread < VisionConstants.DEFENSE_RESET_MAX_SPREAD
-              && isPoseOnField(visionPose);
-
-      if (visionHighConfidence) {
-        double disagreement = odomPose.getTranslation().getDistance(visionPose.getTranslation());
-        if (disagreement > VisionConstants.DEFENSE_RESET_DISAGREEMENT) {
-          drivetrain.resetTranslation(visionPose.getTranslation());
-          if (isMegaTag2) {
-            lastResetTimestampMT2 = now;
-          } else {
-            lastResetTimestampMT1 = now;
-          }
-          Logger.recordOutput("/vision/" + cameraName + "/rejectReason", "odometry-reset-defense");
-          Logger.recordOutput("/vision/" + cameraName + "/defenseResetDisagreement", disagreement);
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  // Std dev computation — MT1
-  private Matrix<N3, N1> getEstimationStdDevsLimelightMT1(
-      double avgTagDist,
-      int numOfTags,
-      double maxAmbiguity,
-      TagObservation[] fiducials,
-      String cameraName,
-      Pose3d drivePose,
-      Transform3d cameraTransform3d) {
-
-    if (maxAmbiguity >= VisionConstants.MAX_AMBIGUITY) {
-      return VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
-    }
-    if (numOfTags == 1 && avgTagDist > VisionConstants.MAX_DISTANCE_MT1) {
-      return VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
-    }
-
-    double ambiguityInflation = 1.0 / Math.pow(1.0 - maxAmbiguity, 2.0);
-
-    // Angular baseline replaces the harmonic distance sum. For a single tag there
-    // is no baseline to compute, so the floor (MIN_ANGULAR_BASELINE) applies and
-    // the formula degrades gracefully to a pure distance model.
-    double angularBaseline =
-        computeAngularBaseline(
-            fiducials, drivePose, AllianceUtils.FIELD_LAYOUT, cameraName, cameraTransform3d);
-
-    // dist / angularBaseline is the PnP condition number proxy.
-    // A_XY_MT1 is the pixel noise scale factor (tunable per camera quality).
-    // MT1_ROTATION_PENALTY accounts for rotation uncertainty bleeding into translation
-    // in the full 6DOF solve (absent in MT2 since heading comes from the gyro).
-    double xy =
-        A_XY_MT1.get()
-            * (avgTagDist / angularBaseline)
-            * ambiguityInflation
-            * MT1_ROTATION_PENALTY.get();
-
-    double theta =
-        (numOfTags == 1)
-            ? Double.MAX_VALUE
-            : VisionConstants.STD_DEVS_MT1_THETA * ambiguityInflation;
-
-    Logger.recordOutput("vision/" + cameraName + " MT1 STD xy", xy);
-    Logger.recordOutput("vision/" + cameraName + " MT1 STD theta", theta);
-    return VecBuilder.fill(xy, xy, theta);
-  }
-
-  /**
-   * Std dev computation for MT2 (gyro-locked heading, translation-only solve).
-   *
-   * <p>the harmonic sum correctly encodes both tag count and per-tag distance, and the empirically
-   * tuned P_XY exponent was validated on real hardware. Angular baseline is not used here because
-   * the heading is pinned by the gyro, removing the rotation dimension from the solve.
-   */
-  private Matrix<N3, N1> getEstimationStdDevsLimelightMT2(
-      double avgTagDist,
-      int numOfTags,
-      double maxAmbiguity,
-      TagObservation[] fiducials,
-      String cameraName) {
-
-    if (maxAmbiguity >= VisionConstants.MAX_AMBIGUITY) {
-      return VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
-    }
-    if (numOfTags == 1 && avgTagDist > VisionConstants.MAX_DISTANCE_MT2) {
-      return VecBuilder.fill(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
-    }
-
-    double ambiguityInflation = 1.0 / Math.pow(1.0 - maxAmbiguity, 2.0);
-    double harmonicSum = computeHarmonicSum(fiducials);
-    if (harmonicSum <= 0) harmonicSum = 1.0 / (avgTagDist * avgTagDist + 1e-6);
-
-    double xy =
-        A_XY_MT2.get()
-            * Math.pow(avgTagDist, P_XY.get())
-            / Math.sqrt(harmonicSum)
-            * ambiguityInflation;
-
-    Logger.recordOutput("vision/" + cameraName + " MT2 STD xy", xy);
-    // θ = MAX_VALUE: heading comes from gyro, not vision
-    return VecBuilder.fill(xy, xy, Double.MAX_VALUE);
-  }
-
-  private double computeHarmonicSum(TagObservation[] fiducials) {
-    if (fiducials == null || fiducials.length == 0) return 0.0;
+  private double computeHarmonicSum(TagObservation[] tags) {
+    if (tags == null || tags.length == 0) return 0.0;
     double sum = 0.0;
-    for (TagObservation rf : fiducials) {
-      double dist = rf.distToRobot() > 0.01 ? rf.distToRobot() : rf.distToCamera();
+    for (TagObservation t : tags) {
+      double dist = t.distToRobot() > 0.01 ? t.distToRobot() : t.distToCamera();
       if (dist > 0.01) sum += 1.0 / (dist * dist);
     }
     return sum;
   }
 
-  /**
-   * Returns the maximum ambiguity across all visible fiducials. Gating on max (not average) is
-   * correct: one bad tag in a multi-tag solve poisons the whole observation regardless of how good
-   * the other tags are.
-   */
-  public double getMaxAmbiguity(TagObservation[] fiducials) {
-    if (fiducials == null || fiducials.length == 0) return 0;
+  /** Maximum ambiguity across the given tags (one bad tag poisons a solve). */
+  public double getMaxAmbiguity(TagObservation[] tags) {
+    if (tags == null || tags.length == 0) return 0;
     double max = 0;
-    for (TagObservation rf : fiducials) max = Math.max(max, rf.ambiguity());
+    for (TagObservation t : tags) max = Math.max(max, t.ambiguity());
     return max;
   }
 
-  private void publishDiagnostics(
-      PoseObservation observation,
-      Pose2d visionPose2d,
-      int cameraIndex,
-      String rejectionReason,
-      boolean isMT2) {
-    if (observation.timestamp() >= lastTimestampSeconds) {
-      String cameraName = CAMERA_NAMES[cameraIndex] + "/";
-      Logger.recordOutput("vision/" + cameraName + "rejectReason", rejectionReason);
-      Logger.recordOutput(
-          "vision/" + cameraName + "visionError",
-          getVisionPoseError(visionPose2d, observation.timestamp()));
-      if (isMT2) {
-        Logger.recordOutput(
-            "vision/" + cameraName + "Last timestampMT2",
-            cameraStates[cameraIndex].lastTimestampMT2);
-      } else {
-        Logger.recordOutput(
-            "vision/" + cameraName + "Last timestampMT1",
-            cameraStates[cameraIndex].lastTimestampMT1);
-      }
-      Logger.recordOutput("vision/" + cameraName + "Num targets", observation.tagCount());
-    }
-  }
+  // ------------------------------------------------------------------ public API
 
   public int getNumTargets() {
-
-    return inputs[CAM_A].fiducials.length
-        + inputs[CAM_B].fiducials.length
-        + inputs[CAM_C].fiducials.length;
+    int n = 0;
+    for (int i = 0; i < NUM_CAMS; i++) {
+      n += Math.max(inputs[i].mt1Tags.length, inputs[i].mt2Tags.length);
+    }
+    return n;
   }
 
   public double getLastTimestampSeconds() {
@@ -820,26 +888,14 @@ public class VisionSubsystem extends SubsystemBase {
     return (double) Math.round(distance * 1000) / 1000;
   }
 
-  private void updateCameraView(VisionPoseTracking visionPoseTracking) {
-    if (visionPoseTracking != null && visionPoseTracking.drivePose3d != null) {
-      Logger.recordOutput(
-          "vision/compBotLeftCameraView",
-          visionPoseTracking.drivePose3d.transformBy(COMP_BOT_LEFT_CAMERA));
-      Logger.recordOutput(
-          "vision/compBotFrontCameraView",
-          visionPoseTracking.drivePose3d.transformBy(COMP_BOT_FRONT_CAMERA));
-      Logger.recordOutput(
-          "vision/compBotRightCameraView",
-          visionPoseTracking.drivePose3d.transformBy(COMP_BOT_RIGHT_CAMERA));
-    }
-  }
-
-  private double getVisionPoseError(Pose2d visionPose2d, double timestampSeconds) {
-    if (drivetrain == null) return 0;
-    var historicPose = drivetrain.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
-    return historicPose
-        .map(pose2d -> getDistanceToTargetViaPoseEstimation(pose2d, visionPose2d))
-        .orElse(0.0);
+  private void updateCameraView() {
+    Pose3d drive = new Pose3d(odomNow);
+    Logger.recordOutput(
+        "vision/compBotLeftCameraView", drive.transformBy(CAMERA_TRANSFORMS[CAM_A]));
+    Logger.recordOutput(
+        "vision/compBotFrontCameraView", drive.transformBy(CAMERA_TRANSFORMS[CAM_B]));
+    Logger.recordOutput(
+        "vision/compBotRightCameraView", drive.transformBy(CAMERA_TRANSFORMS[CAM_C]));
   }
 
   public void setShowVisionOnField(ShowVisionOnField m_showVisionOnField) {
