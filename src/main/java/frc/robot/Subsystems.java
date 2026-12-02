@@ -159,9 +159,9 @@ public class Subsystems {
     }
 
     if (LEDS_ENABLED) {
-      ledSubsystem = new LEDSubsystem();
-    } else {
-      ledSubsystem = null;
+      ledSubsystem =
+          new LEDSubsystem(
+              RobotBase.isReal() ? new LEDSubsystemIOCANdle() : new LEDSubsystemIO() {});
     }
   }
 }
