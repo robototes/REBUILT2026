@@ -141,7 +141,7 @@ public class Autos {
             .withDefaultShouldFlip()
             .withShouldMirror(() -> autoMirror.get())
             .withTRatioBasedTranslationHandoffs(
-                true); // T Ratio checks if PROJECTED progress will reach target OR if it is within
+                false); // T Ratio checks if PROJECTED progress will reach target OR if it is within
     // the tolerance as a finish condition
     registerAutos();
     return builder;
