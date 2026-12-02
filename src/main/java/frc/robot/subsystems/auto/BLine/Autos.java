@@ -319,19 +319,15 @@ public class Autos {
         "default",
         () ->
             Commands.sequence(
-              orientModules(Path3),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
-                    TunedPath.getPath(tunedPath3),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath3)),
-                    true),
+                   tunedPath3,true),
                 AutosCommands.launcherCommand(systems)));
 
     autoChooser.addCmd(
         "SingleNeutralTrench",
         () ->
             Commands.sequence(
-              orientModules(Path1),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -343,7 +339,6 @@ public class Autos {
         "DoubleNeutralTrench",
         () ->
             Commands.sequence(
-              orientModules(Path1),
                 Commands.waitSeconds(getDelay()),
                 followUntil(
                     TunedPath.getPath(tunedPath1),
@@ -386,7 +381,6 @@ public class Autos {
         "SOTM TEST",
         () ->
             Commands.sequence(
-              orientModules(path4),
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path4,true), AutosCommands.launcherCommand(systems)));
 
@@ -394,7 +388,6 @@ public class Autos {
         "DoubleNeutralTrench SLOW",
         () ->
             Commands.sequence(
-               orientModules(path5),
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path5,  true),
                 AutosCommands.launcherCommand(5, systems),
@@ -561,12 +554,12 @@ public class Autos {
    * @param resetPose whether to reset the robot's pose when building the path command
    * @return the combined path-following and threshold command
    */
-  protected Command followUntil(TunedPath path, Distance threshold, boolean resetPose) {
+  protected Command followUntil(TunedPath path, boolean resetPose) {
     FollowPath pathCommand = getFollowPath(TunedPath.getPath(path), resetPose);
 
     return pathCommand.raceWith(
         new WaitUntilCommand(
-            () -> pathCommand.getRemainingPathDistanceMeters() < threshold.in(Units.Meters)));
+            () -> pathCommand.getRemainingPathDistanceMeters() < TunedPath.getHandOffThreshold(path)));
   }
 
   /**
