@@ -130,7 +130,14 @@ public class VisionSubsystem extends SubsystemBase {
     private static final double INNOVATION_HARD = 1.5; // needs corroboration
     private static final double INNOVATION_HARD_DEFENSE = 2.5;
     private static final double CORROBORATION_MAX_AGE = 0.5; // s
-    private static final double CORROBORATION_AGREE = 0.25; // m
+    private static final double CORROBORATION_AGREE = 0.25; // m, compared as odometry-error offsets
+
+    // Single-camera recovery: when no other camera has contributed recently, one camera may
+    // confirm itself, but only with a longer streak of high-confidence agreeing frames.
+    private static final double SINGLE_SOURCE_WINDOW =
+        0.5; // s without another camera's accepted frame
+    private static final int SINGLE_CAM_MIN_FRAMES = 3;
+    private static final double SINGLE_CAM_MIN_SPAN = 0.10; // s between first and latest frame
 
     // Cross-camera agreement
     private static final double CROSS_CAM_WINDOW = 0.05; // s
@@ -236,6 +243,7 @@ public class VisionSubsystem extends SubsystemBase {
     double maxAmbiguity;
     double xyStd;
     double thetaStd = Double.MAX_VALUE;
+    boolean trustedForDefense; // eligible to feed the defense residual EMA (if accepted)
     boolean visionTrusted; // basic bar used for the off-field reset
     boolean highConfidence; // strict bar used for defense / corroborated resets
     boolean largeInnovation;
@@ -255,12 +263,13 @@ public class VisionSubsystem extends SubsystemBase {
 
   // Per-loop context
   private Pose2d odomNow = new Pose2d();
-  private double speed = 0; // m/s
-  private double omega = 0; // rad/s
+  private double speed = 0; // m/s (wheel-derived; swap in an IMU-based value if you have it)
+  private double omega = 0; // rad/s, absolute (same note: prefer the Pigeon2 yaw rate)
 
   // Defense detection state
   private double residualEma = 0;
   private double lastResidualTime = 0;
+  private int residualSamples = 0;
   private boolean residualLatched = false;
 
   // Shared reset state
@@ -268,8 +277,11 @@ public class VisionSubsystem extends SubsystemBase {
 
   // Corroboration buffer for large-innovation frames
   private boolean pendingValid = false;
-  private Pose2d pendingPose = null;
+  private Translation2d pendingOffset = null; // vision - odometry-at-frame (the implied odom error)
   private double pendingTs = 0;
+  private double pendingFirstTs = 0;
+  private int pendingCam = -1;
+  private int pendingCount = 0;
 
   private int loopCount = 0;
 
@@ -473,7 +485,7 @@ public class VisionSubsystem extends SubsystemBase {
     if (c.odomAtFrame != null) {
       c.hasResidual = true;
       c.residual = c.odomAtFrame.getTranslation().getDistance(c.pose.getTranslation());
-      if (trustedForDefense) updateResidualEma(c.residual);
+      c.trustedForDefense = trustedForDefense; // EMA is fed in commit(), accepted frames only
     }
 
     boolean headingOk = true;
@@ -610,12 +622,9 @@ public class VisionSubsystem extends SubsystemBase {
         publish(cam, c);
         return;
       }
-      if (isCorroborated(c)) {
+      if (corroborate(cam, c)) {
         resetReason = "odometry-reset-corroborated";
       } else {
-        pendingValid = true;
-        pendingPose = c.pose;
-        pendingTs = ts;
         c.reject = "innovation-uncorroborated";
         publish(cam, c);
         return;
@@ -638,6 +647,12 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     // ---- normal measurement
+    // Feed the defense signal only from frames we actually accept. Rejected outliers (and the
+    // MT1 half of a fused pair, which is rejected as fused-into-mt2) must not be able to turn
+    // defense mode on, because defense mode loosens the very gates that rejected them.
+    if (c.trustedForDefense && c.hasResidual) {
+      updateResidualEma(Math.min(c.residual, VisionConstants.INNOVATION_HARD));
+    }
     Matrix<N3, N1> stdDevs = VecBuilder.fill(c.xyStd, c.xyStd, c.thetaStd);
     drivetrain.addVisionMeasurement(c.pose, Utils.fpgaToCurrentTime(ts), stdDevs);
     robotField.setRobotPose(drivetrain.inputs.Pose);
@@ -645,7 +660,7 @@ public class VisionSubsystem extends SubsystemBase {
     if (m_showVisionOnField != null) {
       m_showVisionOnField.showPointInTimeVisionEstimate(
           ShowVisionOnField.FieldType.SIMULATION_FIELD,
-          CAMERA_NAMES[cam],
+          CAMERA_NAMES[cam] + "/",
           c.mt2,
           java.util.Optional.of(c.pose));
     }
@@ -672,17 +687,77 @@ public class VisionSubsystem extends SubsystemBase {
     }
   }
 
-  private boolean isCorroborated(Candidate c) {
-    if (!pendingValid) return false;
+  /**
+   * Decides whether a large-innovation, high-confidence frame may be believed, and records it as
+   * pending evidence if not yet.
+   *
+   * <p>Agreement is judged on the implied odometry error (vision minus odometry AT each frame's own
+   * timestamp), not on raw vision poses. Two frames of the same real error agree even while the
+   * robot is moving; raw poses taken tens of ms apart do not.
+   *
+   * <p>Two ways to be believed:
+   *
+   * <ol>
+   *   <li>A different camera agrees (independent evidence).
+   *   <li>The same camera keeps agreeing for several frames over a minimum time span, but only when
+   *       no other camera has contributed recently ("single source"). If another camera is actively
+   *       seeing tags and has not confirmed, a lone camera is not trusted, since that camera is
+   *       contradicted by the other one.
+   * </ol>
+   */
+  private boolean corroborate(int cam, Candidate c) {
     double ts = c.obs.timestamp();
-    double age = ts - pendingTs;
+    Translation2d offset = c.pose.getTranslation().minus(c.odomAtFrame.getTranslation());
+
+    boolean agrees =
+        pendingValid
+            && Math.abs(ts - pendingTs) < VisionConstants.CORROBORATION_MAX_AGE
+            && pendingOffset.getDistance(offset) < VisionConstants.CORROBORATION_AGREE;
+
+    if (!agrees) {
+      startPending(cam, ts, offset);
+      return false;
+    }
+
+    if (cam != pendingCam) {
+      pendingValid = false; // independent camera confirmed
+      return true;
+    }
+
+    // Same camera as the pending evidence. Ignore same-image duplicates (MT1/MT2 of one frame).
+    if (ts - pendingTs <= VisionConstants.PAIR_TOLERANCE) return false;
+    pendingCount++;
+    pendingTs = ts;
+    pendingOffset = offset;
+
+    boolean singleSource = true;
+    double now = now();
+    for (int j = 0; j < NUM_CAMS; j++) {
+      if (j == cam) continue;
+      CameraState o = cameraStates[j];
+      if (o.lastAcceptedPose != null
+          && now - o.lastAcceptedAnyTs < VisionConstants.SINGLE_SOURCE_WINDOW) {
+        singleSource = false;
+        break;
+      }
+    }
+
     boolean ok =
-        age > 0.003
-            && age < VisionConstants.CORROBORATION_MAX_AGE
-            && pendingPose.getTranslation().getDistance(c.pose.getTranslation())
-                < VisionConstants.CORROBORATION_AGREE;
+        singleSource
+            && pendingCount >= VisionConstants.SINGLE_CAM_MIN_FRAMES
+            && ts - pendingFirstTs >= VisionConstants.SINGLE_CAM_MIN_SPAN;
     if (ok) pendingValid = false;
+    Logger.recordOutput("vision/singleCamStreak", pendingCount);
     return ok;
+  }
+
+  private void startPending(int cam, double ts, Translation2d offset) {
+    pendingValid = true;
+    pendingOffset = offset;
+    pendingTs = ts;
+    pendingFirstTs = ts;
+    pendingCam = cam;
+    pendingCount = 1;
   }
 
   /**
@@ -702,8 +777,10 @@ public class VisionSubsystem extends SubsystemBase {
     lastResetTime = now;
     residualEma = 0;
     lastResidualTime = 0;
+    residualSamples = 0;
     residualLatched = false;
     pendingValid = false;
+    pendingCount = 0;
     Logger.recordOutput("vision/lastResetReason", reason);
     Logger.recordOutput("vision/lastResetResidual", c.hasResidual ? c.residual : -1.0);
     return true;
@@ -724,7 +801,9 @@ public class VisionSubsystem extends SubsystemBase {
     double now = now();
     if (lastResidualTime == 0 || now - lastResidualTime > VisionConstants.RESIDUAL_VALID_WINDOW) {
       residualEma = residual;
+      residualSamples = 1;
     } else {
+      residualSamples++;
       residualEma =
           (1 - VisionConstants.RESIDUAL_EMA_ALPHA) * residualEma
               + VisionConstants.RESIDUAL_EMA_ALPHA * residual;
@@ -743,7 +822,9 @@ public class VisionSubsystem extends SubsystemBase {
             && speed < VisionConstants.DEFENSE_SPIN_MAX_TRANSLATION;
 
     boolean residualBad = false;
-    if (lastResidualTime != 0 && now() - lastResidualTime < VisionConstants.RESIDUAL_VALID_WINDOW) {
+    if (lastResidualTime != 0
+        && residualSamples >= 2 // one accepted frame alone can't flip the mode
+        && now() - lastResidualTime < VisionConstants.RESIDUAL_VALID_WINDOW) {
       double enter = DEFENSE_RESIDUAL_ENTER.get();
       double threshold =
           residualLatched ? enter * VisionConstants.DEFENSE_RESIDUAL_EXIT_RATIO : enter;

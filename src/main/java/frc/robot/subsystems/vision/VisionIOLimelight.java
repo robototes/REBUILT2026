@@ -50,8 +50,8 @@ public class VisionIOLimelight implements VisionIO {
     // VERIFY the indices against your LLOS version's "hw" entry.
     double[] h = hw.getDoubleArray(NO_HW);
     if (h.length >= 4) {
-      inputs.fps = h[0];
-      inputs.tempC = h[3];
+      inputs.fps = h[3];
+      inputs.tempC = h[0];
     }
 
     BetterPoseEstimate mt1 = camera.getBetterPoseEstimate();
