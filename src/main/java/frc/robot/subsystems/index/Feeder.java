@@ -1,55 +1,41 @@
 package frc.robot.subsystems.index;
 
-import com.ctre.phoenix6.CANBus;
-import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.system.LinearSystem;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.util.datalog.DataLog;
-import edu.wpi.first.util.datalog.DoubleLogEntry;
-import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.generated.CompTunerConstants;
-import frc.robot.util.robotType.RobotType;
-import frc.robot.util.tuning.NtTunableBoolean;
-import frc.robot.util.tuning.NtTunableDouble;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 public class Feeder extends SubsystemBase {
   private final double D_TARGET_RPS = 95;
-  private final NtTunableBoolean TUNABLE_ENABLE =
-      new NtTunableBoolean("SmartDashboard/Tunables/FeederRPS", false);
-  private final NtTunableDouble TARGET_RPS =
-      new NtTunableDouble("SmartDashboard/FeederSubsystem/TargetVelocityRPS", D_TARGET_RPS);
-  private final VelocityVoltage TARGET_VELOCITY = new VelocityVoltage(D_TARGET_RPS); // Rotations/s
+  private final LoggedNetworkBoolean TUNABLE_ENABLE =
+      new LoggedNetworkBoolean("Tuning/FeederRPS", false);
+  private final LoggedNetworkNumber TARGET_RPS =
+      new LoggedNetworkNumber("Tuning/FeederSubsystem/TargetVelocityRPS", D_TARGET_RPS);
+  private final VelocityTorqueCurrentFOC velocityRequest =
+      new VelocityTorqueCurrentFOC(D_TARGET_RPS); // Rotations/s
 
   private final TalonFX feedMotor;
   private final FlywheelSim motorSim;
 
-  // Status signals and logging
-  private final StatusSignal<AngularVelocity> feederRPS;
-  private final DoubleLogEntry statorCurrentLog;
-  private final DoubleLogEntry supplyCurrentLog;
-  private final StatusSignal<Current> statorCurrent;
-  private final StatusSignal<Current> supplyCurrent;
+  private final FeederIO io;
+  private final FeederIOInputsAutoLogged inputs;
 
   public Feeder() {
-    feedMotor =
-        new TalonFX(
-            Hardware.FEEDER_MOTOR_ID,
-            (RobotType.isAlpha()) ? CANBus.roboRIO() : CompTunerConstants.kCANBus);
+    feedMotor = new TalonFX(Hardware.FEEDER_MOTOR_ID, CompTunerConstants.kCANBus);
     feederConfig();
     feedMotor.clearStickyFaults();
 
@@ -65,12 +51,8 @@ public class Feeder extends SubsystemBase {
     } else {
       motorSim = null;
     }
-    feederRPS = feedMotor.getVelocity();
-    DataLog log = DataLogManager.getLog();
-    statorCurrentLog = new DoubleLogEntry(log, "/FeederLogs/statorCurrent");
-    supplyCurrentLog = new DoubleLogEntry(log, "/FeederLogs/supplyCurrent");
-    statorCurrent = feedMotor.getStatorCurrent();
-    supplyCurrent = feedMotor.getSupplyCurrent();
+    io = new FeederIOTalonFX(feedMotor);
+    inputs = new FeederIOInputsAutoLogged();
   }
 
   public void feederConfig() {
@@ -90,25 +72,26 @@ public class Feeder extends SubsystemBase {
     talonFXConfiguration.CurrentLimits.SupplyCurrentLimitEnable = true;
     talonFXConfiguration.CurrentLimits.SupplyCurrentLowerLimit = 0;
 
-    talonFXConfiguration.Slot0.kV = 11.28 / 92;
-    talonFXConfiguration.Slot0.kP = 0.5;
+    talonFXConfiguration.Slot0.kS = 4.2;
+    talonFXConfiguration.Slot0.kA = 0.5;
+    talonFXConfiguration.Slot0.kP = 10;
 
     cfg.apply(talonFXConfiguration);
   }
 
   public void runVelocity() {
     if (TUNABLE_ENABLE.get()) {
-      feedMotor.setControl(TARGET_VELOCITY.withVelocity(TARGET_RPS.get()));
+      feedMotor.setControl(velocityRequest.withVelocity(TARGET_RPS.get()));
     } else {
-      feedMotor.setControl(TARGET_VELOCITY.withVelocity(D_TARGET_RPS));
+      feedMotor.setControl(velocityRequest.withVelocity(D_TARGET_RPS));
     }
   }
 
   public void setVelocity(double rps) {
     if (TUNABLE_ENABLE.get()) {
-      feedMotor.setControl(TARGET_VELOCITY.withVelocity(TARGET_RPS.get()));
+      feedMotor.setControl(velocityRequest.withVelocity(TARGET_RPS.get()));
     } else {
-      feedMotor.setControl(TARGET_VELOCITY.withVelocity(rps));
+      feedMotor.setControl(velocityRequest.withVelocity(rps));
     }
   }
 
@@ -124,11 +107,7 @@ public class Feeder extends SubsystemBase {
 
   @Override
   public void periodic() {
-    StatusSignal.refreshAll(statorCurrent, supplyCurrent, feederRPS);
-    // Log on NT at all times
-    SmartDashboard.putNumber("FeederSubsystem/VelocityRPS", feederRPS.getValueAsDouble());
-    // Log stuff
-    statorCurrentLog.append(statorCurrent.getValueAsDouble());
-    supplyCurrentLog.append(supplyCurrent.getValueAsDouble());
+    io.updateInputs(inputs);
+    Logger.processInputs("Feeder", inputs);
   }
 }

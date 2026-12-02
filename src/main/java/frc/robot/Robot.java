@@ -18,14 +18,14 @@ import edu.wpi.first.util.datalog.DataLog;
 import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
+import edu.wpi.first.wpilibj.IterativeRobotBase;
 import edu.wpi.first.wpilibj.PowerDistribution;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.Watchdog;
 import edu.wpi.first.wpilibj.livewindow.LiveWindow;
-import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.Subsystems.SubsystemConstants;
 import frc.robot.sensors.LEDSubsystem;
@@ -41,41 +41,80 @@ import frc.robot.util.DriveStateSignalLogger;
 import frc.robot.util.GCMonitor;
 import frc.robot.util.HubShiftUtil;
 import frc.robot.util.LimelightHelpers;
+import frc.robot.util.StatusSignalRefresher;
+import frc.robot.util.robotType.RobotMode;
 import frc.robot.util.simulation.RobotSim;
 import frc.robot.util.tuning.LauncherConstants;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import org.littletonrobotics.junction.LogFileUtil;
+import org.littletonrobotics.junction.LoggedPowerDistribution;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
  * the TimedRobot documentation. If you change the name of this class or the package after creating
  * this project, you must also update the Main.java file in the project.
  */
-public class Robot extends TimedRobot {
+public class Robot extends LoggedRobot {
 
   private final Controls controls;
   public final Subsystems subsystems;
-  private final PowerDistribution PDH;
   private final int APRILTAG_PIPELINE = 0;
   private final int THROTTLE_ON = 150;
   private final int THROTTLE_OFF = 0;
   private final double MAX_TIME_RECORD = 165;
   private final double LL_IMU_CORRECTION_RATE = 0.1;
   private final RobotSim robotSim;
-  private final Mechanism2d mechanismRobot;
+  private final LoggedMechanism2d mechanismRobot;
   private final SimWrapper m_simWrapper;
-  private static final double BROWNOUT_VOLTAGE = 7.0;
+  private static final double BROWNOUT_VOLTAGE = 5.5;
   private static final double DATA_LOG_FLUSH_PERIOD_S = 1.0 / 14.0; // 14 Hz flush
   private final DriveStateNtLogger driveBaseSim;
   private final DriveStateSignalLogger logger;
+  private Runnable autoSmartDashboardUpdate;
+  private final Timer autoSmartDashboardTimer = new Timer();
+  private static final double UPDATE_RATE = 0.05;
 
   // Cached time for robot.periodic()
   private double LAST_TIME = 0;
+  public static RobotMode currentMode =
+      Robot.isReal()
+          ? RobotMode.REAL
+          : (System.getProperty("replay") != null ? RobotMode.REPLAY : RobotMode.SIM);
 
   /**
    * This function is run when the robot is first started up and should be used for any
    * initialization code.
    */
   protected Robot() {
+    Logger.recordMetadata("Robototes", "REBUILT2026"); // Set a metadata value
 
+    // Need to put solution here for REPLAY
+    if (currentMode != RobotMode.REPLAY) {
+      Logger.addDataReceiver(new WPILOGWriter()); // Log to a USB stick ("/U/logs")
+      Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
+      LoggedPowerDistribution.getInstance(Hardware.PDH_ID, PowerDistribution.ModuleType.kRev);
+    } else {
+      // NOTE: FOR REPLAY
+      setUseTiming(false); // Run as fast as possible
+      String logPath =
+          LogFileUtil
+              .findReplayLog(); // Pull the replay log from AdvantageScope (or prompt the user)
+      Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
+      Logger.addDataReceiver(
+          new WPILOGWriter(
+              LogFileUtil.addPathSuffix(logPath, "_sim"))); // Save outputs to a new log
+    }
+
+    Logger.start(); // Start logging! No more data receivers, replay sources, or metadata values may
+    // be added.
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
     // autonomous chooser on the dashboard.
 
@@ -84,9 +123,7 @@ public class Robot extends TimedRobot {
       DataLogManager.start("", "", DATA_LOG_FLUSH_PERIOD_S);
       DriverStation.startDataLog(DataLogManager.getLog(), true);
     }
-    PDH = new PowerDistribution(Hardware.PDH_ID, PowerDistribution.ModuleType.kRev);
     LiveWindow.disableAllTelemetry();
-    LiveWindow.enableTelemetry(PDH);
     BuildInfo.logBuildInfo();
     // Start GC monitor to count garbage collections and publish to SmartDashboard
     frc.robot.util.GCMonitor.start();
@@ -96,9 +133,10 @@ public class Robot extends TimedRobot {
 
     // Loads the field layout before auto  to prevent any delay
     AllianceUtils.getHubTranslation2d();
-    mechanismRobot = new Mechanism2d(Units.inchesToMeters(30), Units.inchesToMeters(24));
-    SmartDashboard.putData("Mechanism2d", mechanismRobot);
+    mechanismRobot = new LoggedMechanism2d(Units.inchesToMeters(30), Units.inchesToMeters(24));
+    Logger.recordOutput("Mechanism2d", mechanismRobot);
     subsystems = new Subsystems(mechanismRobot);
+    StatusSignalRefresher.getInstance().finalizeStatusSignals();
 
     // $VISIONSIM - Wrapper for sim features
     if (Robot.isSimulation()) {
@@ -141,13 +179,29 @@ public class Robot extends TimedRobot {
     CommandScheduler.getInstance()
         .onCommandFinish(command -> DataLogManager.log("Command finished: " + command.getName()));
 
-    SmartDashboard.putData(CommandScheduler.getInstance());
+    Map<String, Integer> commandCounts = new HashMap<>();
+    BiConsumer<Command, Boolean> logCommandFunction =
+        (Command command, Boolean active) -> {
+          String name = command.getName();
+          int count = commandCounts.getOrDefault(name, 0) + (active ? 1 : -1);
+          commandCounts.put(name, count);
+          Logger.recordOutput(
+              "CommandsUnique/" + name + "_" + Integer.toHexString(command.hashCode()), active);
+          Logger.recordOutput("CommandsAll/" + name, count > 0);
+        };
+    CommandScheduler.getInstance()
+        .onCommandInitialize((Command command) -> logCommandFunction.accept(command, true));
+    CommandScheduler.getInstance()
+        .onCommandFinish((Command command) -> logCommandFunction.accept(command, false));
+    CommandScheduler.getInstance()
+        .onCommandInterrupt((Command command) -> logCommandFunction.accept(command, false));
 
     if (SubsystemConstants.DRIVEBASE_ENABLED) {
       AutoLogic.initCommandsAndPaths(false);
-      AutonomousField.initSmartDashBoard(() -> "Field", 0, 0, this::addPeriodic);
+      autoSmartDashboardUpdate = AutonomousField.initSmartDashBoard(() -> "Field", 0, 0);
+      autoSmartDashboardTimer.start();
 
-      AutoLogic.initSmartDashBoard();
+      AutoLogic.initAdvantageKit();
       CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand());
     }
     WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
@@ -167,6 +221,25 @@ public class Robot extends TimedRobot {
     }
   }
 
+  @Override
+  public void robotInit() {
+    try {
+      var iterativeRobotBaseClass = IterativeRobotBase.class;
+      var watchdogField = iterativeRobotBaseClass.getDeclaredField("m_watchdog");
+      watchdogField.setAccessible(true);
+      var watchdog = (Watchdog) watchdogField.get(this);
+      watchdog.setTimeout(67);
+
+      var commandSchedulerClass = CommandScheduler.class;
+      var watchdogFieldCS = commandSchedulerClass.getDeclaredField("m_watchdog");
+      watchdogFieldCS.setAccessible(true);
+      var watchdogCS = (Watchdog) watchdogFieldCS.get(CommandScheduler.getInstance());
+      watchdogCS.setTimeout(67);
+    } catch (Exception e) {
+      System.out.println(e);
+    }
+  }
+
   /**
    * This function is called every 20 ms, no matter the mode. Use this for items like diagnostics
    * that you want ran during disabled, autonomous, teleoperated and test.
@@ -176,12 +249,14 @@ public class Robot extends TimedRobot {
    */
   @Override
   public void robotPeriodic() {
+
     // Resume logging every X seconds
     double time = Timer.getFPGATimestamp();
     if (time - LAST_TIME >= 1) {
       LAST_TIME = time;
       DataLogManager.getLog().resume();
     }
+    StatusSignalRefresher.getInstance().refreshStatusSignals();
 
     // $VISIONSIM - Wrapper for sim features
     if (Robot.isSimulation() && m_simWrapper != null) {
@@ -191,9 +266,6 @@ public class Robot extends TimedRobot {
       m_simWrapper.robotPeriodic();
     }
 
-    if (subsystems.visionSubsystem != null && subsystems.drivebaseSubsystem != null) {
-      subsystems.visionSubsystem.update();
-    }
     // var robotState = subsystems.drivebaseSubsystem.getState();
     // LauncherConstants.update(robotState.Pose, subsystems.drivebaseSubsystem);
 
@@ -201,11 +273,14 @@ public class Robot extends TimedRobot {
     // commands, running already-scheduled commands, removing finished or interrupted commands,
     // and running subsystem periodic() methods.  This must be called from the robot's periodic
     // block in order for anything in the Command-based framework to work.
+    if (autoSmartDashboardUpdate != null && autoSmartDashboardTimer.advanceIfElapsed(UPDATE_RATE)) {
+      autoSmartDashboardUpdate.run();
+    }
     CommandScheduler.getInstance().run();
     driveBaseSim.update();
-    LauncherConstants.UpdateNT(subsystems.drivebaseSubsystem.getState().Pose);
+    LauncherConstants.UpdateNT(subsystems.drivebaseSubsystem.inputs.Pose);
 
-    SmartDashboard.putNumber("GCCount", GCMonitor.getGcCount());
+    Logger.recordOutput("GCCount", GCMonitor.getGcCount());
   }
 
   /** This function is called once each time the robot enters Disabled mode. */
@@ -288,7 +363,8 @@ public class Robot extends TimedRobot {
       }
 
       CommandScheduler.getInstance().schedule(AutoLogic.getSelectedAuto());
-      double initialYaw = SmartDashboard.getNumber("/Selected auto/Robot/2", 0);
+      Pose2d startingPose = AutoLogic.getSelectedAutoStartingPose();
+      double initialYaw = startingPose != null ? startingPose.getRotation().getDegrees() : 0.0;
       if (subsystems.visionSubsystem != null) {
         if (subsystems.visionSubsystem.limelightaOnline) {
           supplyRobotYawToLimelight(Hardware.LIMELIGHT_A, initialYaw);
@@ -305,9 +381,7 @@ public class Robot extends TimedRobot {
 
   /** This function is called periodically during autonomous. */
   @Override
-  public void autonomousPeriodic() {
-    supplyYawToAllLimelights();
-  }
+  public void autonomousPeriodic() {}
 
   @Override
   public void teleopInit() {
@@ -317,17 +391,12 @@ public class Robot extends TimedRobot {
     // continue until interrupted by another command, remove
     // this line or comment it out.
 
-    if (subsystems.visionSubsystem != null) {
-      subsystems.visionSubsystem.update();
-    }
     subsystems.ledSubsystem.setMode(LEDSubsystem.LEDMode.DEFAULT);
     HubShiftUtil.initialize();
   }
 
   @Override
-  public void teleopPeriodic() {
-    supplyYawToAllLimelights();
-  }
+  public void teleopPeriodic() {}
 
   /** This function is called once when teleop mode is exited. */
   @Override
@@ -364,8 +433,9 @@ public class Robot extends TimedRobot {
 
   private void setupLimelightForAprilTags(String limelightName, boolean isEnteringDisabled) {
     if (isEnteringDisabled) {
-      LimelightHelpers.SetIMUAssistAlpha(limelightName, LL_IMU_CORRECTION_RATE);
+
       // seed internal limelight imu for mt2
+      LimelightHelpers.SetIMUAssistAlpha(limelightName, LL_IMU_CORRECTION_RATE);
       LimelightHelpers.SetIMUMode(limelightName, 0);
       LimelightHelpers.setPipelineIndex(limelightName, APRILTAG_PIPELINE);
 
@@ -374,21 +444,6 @@ public class Robot extends TimedRobot {
       LimelightHelpers.SetThrottle(limelightName, THROTTLE_OFF);
       // Limelight Use internal IMU + external IMU
       LimelightHelpers.SetIMUMode(limelightName, 0);
-    }
-  }
-
-  private void supplyYawToAllLimelights() {
-    if (subsystems.visionSubsystem != null && subsystems.drivebaseSubsystem != null) {
-      double heading = subsystems.drivebaseSubsystem.getState().Pose.getRotation().getDegrees();
-      if (subsystems.visionSubsystem.limelightaOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_A, heading);
-      }
-      if (subsystems.visionSubsystem.limelightbOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_B, heading);
-      }
-      if (subsystems.visionSubsystem.limelightcOnline) {
-        supplyRobotYawToLimelight(Hardware.LIMELIGHT_C, heading);
-      }
     }
   }
 

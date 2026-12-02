@@ -3,7 +3,7 @@ package frc.robot.subsystems.index;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
@@ -18,25 +18,25 @@ import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Hardware;
-import frc.robot.util.robotType.RobotType;
-import frc.robot.util.tuning.NtTunableBoolean;
-import frc.robot.util.tuning.NtTunableDouble;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 public class Spindexer extends SubsystemBase {
   private final TalonFX spindexerMotor;
 
   private final double D_TARGET_RPS = 70;
   private final double D_TARGET_ACCEL = 1000; // Rotations /s /s
-  private final NtTunableBoolean TUNABLE_ENABLE =
-      new NtTunableBoolean("SmartDashboard/Tunables/TuneSpindexer", false);
-  private final NtTunableDouble TARGET_ACCEL =
-      new NtTunableDouble("SmartDashboard/SpindexerSubsystem/TargetAccelRPS", D_TARGET_ACCEL);
-  private final NtTunableDouble TARGET_RPS =
-      new NtTunableDouble("SmartDashboard/SpindexerSubsystem/TargetVelocityRPS", D_TARGET_RPS);
-  private final VelocityVoltage TARGET_VELOCITY = new VelocityVoltage(D_TARGET_RPS); // Rotations/s
+  private final LoggedNetworkBoolean TUNABLE_ENABLE =
+      new LoggedNetworkBoolean("Tuning/TuneSpindexer", false);
+  private final LoggedNetworkNumber TARGET_ACCEL =
+      new LoggedNetworkNumber("Tuning/SpindexerSubsystem/TargetAccelRPS", D_TARGET_ACCEL);
+  private final LoggedNetworkNumber TARGET_RPS =
+      new LoggedNetworkNumber("Tuning/SpindexerSubsystem/TargetVelocityRPS", D_TARGET_RPS);
+  private final VelocityTorqueCurrentFOC velocityRequest =
+      new VelocityTorqueCurrentFOC(D_TARGET_RPS); // Rotations/s
 
   private final FlywheelSim motorSim;
 
@@ -78,10 +78,7 @@ public class Spindexer extends SubsystemBase {
     TalonFXConfiguration talonFXConfiguration = new TalonFXConfiguration();
 
     // Inverting motor output direction
-    talonFXConfiguration.MotorOutput.Inverted =
-        (RobotType.isAlpha())
-            ? InvertedValue.Clockwise_Positive
-            : InvertedValue.CounterClockwise_Positive;
+    talonFXConfiguration.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
     // Setting the motor to brake when not moving
     talonFXConfiguration.MotorOutput.NeutralMode = NeutralModeValue.Coast;
 
@@ -91,9 +88,9 @@ public class Spindexer extends SubsystemBase {
     talonFXConfiguration.CurrentLimits.SupplyCurrentLimit = 30;
     talonFXConfiguration.CurrentLimits.SupplyCurrentLimitEnable = true;
     talonFXConfiguration.CurrentLimits.SupplyCurrentLowerLimit = 0;
-
-    talonFXConfiguration.Slot0.kV = 11.2 / 90.7;
-    talonFXConfiguration.Slot0.kP = 0.6;
+    talonFXConfiguration.Slot0.kA = 0.5;
+    talonFXConfiguration.Slot0.kS = 2.2;
+    talonFXConfiguration.Slot0.kP = 10;
 
     cfg.apply(talonFXConfiguration);
   }
@@ -101,18 +98,18 @@ public class Spindexer extends SubsystemBase {
   public void runVelocity() {
     if (TUNABLE_ENABLE.get()) {
       spindexerMotor.setControl(
-          TARGET_VELOCITY.withVelocity(TARGET_RPS.get()).withAcceleration(TARGET_ACCEL.get()));
+          velocityRequest.withVelocity(TARGET_RPS.get()).withAcceleration(TARGET_ACCEL.get()));
     } else {
       spindexerMotor.setControl(
-          TARGET_VELOCITY.withVelocity(D_TARGET_RPS).withAcceleration(D_TARGET_ACCEL));
+          velocityRequest.withVelocity(D_TARGET_RPS).withAcceleration(D_TARGET_ACCEL));
     }
   }
 
   public void setVelocity(double rps) {
     if (TUNABLE_ENABLE.get()) {
-      spindexerMotor.setControl(TARGET_VELOCITY.withVelocity(TARGET_RPS.get()));
+      spindexerMotor.setControl(velocityRequest.withVelocity(TARGET_RPS.get()));
     } else {
-      spindexerMotor.setControl(TARGET_VELOCITY.withVelocity(rps));
+      spindexerMotor.setControl(velocityRequest.withVelocity(rps));
     }
   }
 
@@ -129,7 +126,9 @@ public class Spindexer extends SubsystemBase {
   @Override
   public void periodic() {
     StatusSignal.refreshAll(statorCurrent, supplyCurrent, spindexerRPS);
-    SmartDashboard.putNumber("SpindexerSubsystem/VelocityRPS", spindexerRPS.getValueAsDouble());
+    Logger.recordOutput("SpindexerSubsystem/VelocityRPS", spindexerRPS.getValueAsDouble());
+    Logger.recordOutput("SpindexerSubsystem/StatorCurrent", statorCurrent.getValueAsDouble());
+    Logger.recordOutput("SpindexerSubsystem/SupplyCurrent", supplyCurrent.getValueAsDouble());
     // Log stuff
     statorCurrentLog.append(statorCurrent.getValueAsDouble());
     supplyCurrentLog.append(supplyCurrent.getValueAsDouble());

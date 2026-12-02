@@ -6,25 +6,13 @@ import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructPublisher;
 import frc.robot.util.AllianceUtils;
-import frc.robot.util.robotType.RobotType;
+import frc.robot.util.GetTargetFromPose;
+import org.littletonrobotics.junction.Logger;
 
 public class LauncherConstants {
   private static final Transform2d LAUNCHER_OFFSET =
-      RobotType.isAlpha()
-          ? new Transform2d(new Translation2d(0.2159, -0.1397), Rotation2d.kZero)
-          : new Transform2d(new Translation2d(0.2159, 0.1397), Rotation2d.kZero);
-
-  private static final NetworkTable table =
-      NetworkTableInstance.getDefault().getTable("/SmartDashboard/LiveLauncherData");
-  private static final StructPublisher<Pose2d> turretPose =
-      table.getStructTopic("Turret Pose", Pose2d.struct).publish();
-  private static final DoublePublisher turretToHubDistance =
-      table.getDoubleTopic("Turret to hub distance").publish();
+      new Transform2d(new Translation2d(0.2159, 0.1397), Rotation2d.kZero);
 
   private static double minTime = Double.POSITIVE_INFINITY;
   private static double maxTime = Double.NEGATIVE_INFINITY;
@@ -53,35 +41,51 @@ public class LauncherConstants {
     }
   }
 
-  private static final LauncherDistanceDataPoint[] alphaDistanceData = {
-    new LauncherDistanceDataPoint(1.0, 0.1, 55, 0.7),
-    new LauncherDistanceDataPoint(2.0, 0.3, 59, 1.3),
-    new LauncherDistanceDataPoint(3.0, 0.6, 65, 1.6),
-    new LauncherDistanceDataPoint(4.0, 1.2, 71, 1.9),
+  private static final LauncherDistanceDataPoint[] compDistanceData = {
+    new LauncherDistanceDataPoint(1, 1.5, 35, 1.018),
+    new LauncherDistanceDataPoint(1.5, 2.2, 38, 1.138),
+    new LauncherDistanceDataPoint(2, 3.4, 38, 1.104),
+    new LauncherDistanceDataPoint(2.55, 3.5, 45, 1.204),
+    new LauncherDistanceDataPoint(3.2, 4.5, 47, 1.15),
+    new LauncherDistanceDataPoint(3.5, 4.8, 49, 1.189),
+    new LauncherDistanceDataPoint(3.75, 5, 49, 1.197),
+    new LauncherDistanceDataPoint(4.2, 5.125, 52.5, 1.23), // measured tof
+    new LauncherDistanceDataPoint(4.5, 5.5, 55, 1.265),
+    new LauncherDistanceDataPoint(5, 5.8, 62, 1.289),
+    new LauncherDistanceDataPoint(5.8, 6.6, 65, 1.338),
+    new LauncherDistanceDataPoint(8, 9, 90, 1.53)
   };
 
-  private static final LauncherDistanceDataPoint[] compDistanceData = {
-    new LauncherDistanceDataPoint(1, 1.5, 40, 1.018),
-    new LauncherDistanceDataPoint(1.5, 2.2, 43, 1.138),
-    new LauncherDistanceDataPoint(2, 3.4, 46, 1.104),
-    new LauncherDistanceDataPoint(2.55, 3.5, 48, 1.204),
-    new LauncherDistanceDataPoint(3.2, 4.5, 51, 1.15),
-    new LauncherDistanceDataPoint(3.5, 4.8, 54, 1.189),
-    new LauncherDistanceDataPoint(3.75, 5, 54.5, 1.197),
-    new LauncherDistanceDataPoint(4.2, 5.125, 57.5, 1.23), // measured tof
-    new LauncherDistanceDataPoint(4.5, 5.5, 60, 1.265),
-    new LauncherDistanceDataPoint(5, 5.8, 64, 1.289),
-    new LauncherDistanceDataPoint(5.8, 6.6, 67, 1.338),
-    new LauncherDistanceDataPoint(8, 9, 90, 1.53)
+  // These "work" but if you ever want to do this again I reccommend redoing the data map and add
+  // more points to shoot closer to the hoop
+  public static final LauncherDistanceDataPoint[] ballingDistanceData = {
+    new LauncherDistanceDataPoint(5.720, 5.7, 82, 1),
+    new LauncherDistanceDataPoint(4.354, 5, 70, 1),
+    new LauncherDistanceDataPoint(3.119, 3.7, 63, 1),
+    new LauncherDistanceDataPoint(2.319, 2.8, 60, 1)
+  };
+
+  // Hood, flywheel, and TOF are all implemented
+  public static final LauncherDistanceDataPoint[] passingDistanceData = {
+    new LauncherDistanceDataPoint(3, 9, 25, 0.8), new LauncherDistanceDataPoint(11, 9, 90, 1.2)
   };
 
   private static final InterpolatingDoubleTreeMap flywheelMap = new InterpolatingDoubleTreeMap();
   private static final InterpolatingDoubleTreeMap hoodMap = new InterpolatingDoubleTreeMap();
   private static final InterpolatingDoubleTreeMap timeMap = new InterpolatingDoubleTreeMap();
 
+  private static final InterpolatingDoubleTreeMap passingHoodMap = new InterpolatingDoubleTreeMap();
+  private static final InterpolatingDoubleTreeMap passingFlywheelMap =
+      new InterpolatingDoubleTreeMap();
+  private static final InterpolatingDoubleTreeMap passingTimeMap = new InterpolatingDoubleTreeMap();
+
+  private static final InterpolatingDoubleTreeMap flywheelMapBalling =
+      new InterpolatingDoubleTreeMap();
+  private static final InterpolatingDoubleTreeMap hoodMapBalling = new InterpolatingDoubleTreeMap();
+  private static final InterpolatingDoubleTreeMap timeMapBalling = new InterpolatingDoubleTreeMap();
+
   static {
-    LauncherDistanceDataPoint[] distanceData =
-        RobotType.isAlpha() ? alphaDistanceData : compDistanceData;
+    LauncherDistanceDataPoint[] distanceData = compDistanceData;
     for (var point : distanceData) {
       flywheelMap.put(point.distance, point.flywheelPower);
       hoodMap.put(point.distance, point.hoodAngle);
@@ -89,25 +93,36 @@ public class LauncherConstants {
       maxTime = Math.max(maxTime, point.time);
       minTime = Math.min(minTime, point.time);
     }
+
+    for (var point : passingDistanceData) {
+      passingHoodMap.put(point.distance, point.hoodAngle);
+      passingFlywheelMap.put(point.distance, point.flywheelPower);
+      passingTimeMap.put(point.distance, point.time);
+    }
+
+    for (var point : ballingDistanceData) {
+      flywheelMapBalling.put(point.distance, point.flywheelPower);
+      hoodMapBalling.put(point.distance, point.hoodAngle);
+      timeMapBalling.put(point.distance, point.time);
+    }
   }
 
-  // public static void update(Pose2d robot, CommandSwerveDrivetrain driveTrain) {
-  //   Pose2d turret = LaunchCalculator.estimatedPose;
-  //   double turret_to_hub_dist = LaunchCalculator.estimatedDist;
-  //   LaunchingParameters params = LaunchCalculator.getInstance().getParameters(driveTrain);
-  //   double turretAngle = params.turretAngle().getRadians();
-  //   Pose2d updatedTarget =
-  //       new Pose2d(
-  //           new Translation2d(
-  //               turret_to_hub_dist * Math.cos(turretAngle),
-  //               turret_to_hub_dist * Math.sin(turretAngle)),
-  //           Rotation2d.kZero);
-  //   var array = new Pose2d[] {turret, updatedTarget};
-  //   turretToTarget.set(array, 0);
-  // }
+  private static InterpolatingDoubleTreeMap activeFlywheelMap(boolean passing) {
+    return GetTargetFromPose.BALLING.get()
+        ? flywheelMapBalling
+        : passing ? passingFlywheelMap : flywheelMap;
+  }
 
-  public static double getFlywheelSpeedFromDistance(double distance) {
-    return flywheelMap.get(distance);
+  private static InterpolatingDoubleTreeMap activeHoodMap(boolean passing) {
+    return GetTargetFromPose.BALLING.get() ? hoodMapBalling : passing ? passingHoodMap : hoodMap;
+  }
+
+  private static InterpolatingDoubleTreeMap activeTimeMap(boolean passing) {
+    return GetTargetFromPose.BALLING.get() ? timeMapBalling : passing ? passingTimeMap : timeMap;
+  }
+
+  public static double getFlywheelSpeedFromDistance(double distance, boolean passing) {
+    return activeFlywheelMap(passing).get(distance);
   }
 
   public static Translation2d launcherFromRobot(Pose2d robot) {
@@ -116,14 +131,19 @@ public class LauncherConstants {
 
   public static void UpdateNT(Pose2d robot) {
     Pose2d result = robot.transformBy(LAUNCHER_OFFSET);
-    turretPose.set(result);
+    Logger.recordOutput("Turret Pose", result);
     distToHub = AllianceUtils.getHubTranslation2d().minus(result.getTranslation()).getNorm();
-    turretToHubDistance.set(distToHub);
+    Logger.recordOutput("Turret distance to Hub", distToHub);
+    Logger.recordOutput(
+        "Turret distance to Target",
+        GetTargetFromPose.getTargetLocation(result).minus(result.getTranslation()).getNorm());
   }
 
   public static double getFlywheelSpeedFromPose2d(Translation2d target, Pose2d robot) {
     double distance = launcherFromRobot(robot).getDistance(target);
-    return getFlywheelSpeedFromDistance(distance);
+    // Passing is assumed to be false. This whole function is not called anywhere when passing was
+    // implemented.
+    return getFlywheelSpeedFromDistance(distance, false);
   }
 
   public static Transform2d turretTransform() {
@@ -137,17 +157,17 @@ public class LauncherConstants {
     return distToHub;
   }
 
-  public static double getHoodAngleFromDistance(double distance) {
-    return hoodMap.get(distance /*+ distanceOffset*/);
+  public static double getHoodAngleFromDistance(double distance, boolean passing) {
+    return activeHoodMap(passing).get(distance /*+ distanceOffset*/);
   }
 
-  public static double getHoodAngleFromPose2d(Translation2d target, Pose2d robot) {
+  public static double getHoodAngleFromPose2d(Translation2d target, Pose2d robot, boolean passing) {
     double distance = launcherFromRobot(robot).getDistance(target);
-    return getHoodAngleFromDistance(distance);
+    return getHoodAngleFromDistance(distance, passing);
   }
 
-  public static double getTimeFromDistance(double distance) {
-    return timeMap.get(distance /*+ distanceOffset*/);
+  public static double getTimeFromDistance(double distance, boolean passing) {
+    return activeTimeMap(passing).get(distance /*+ distanceOffset*/);
   }
 
   public static double minTimeOfFlight() {
@@ -188,10 +208,14 @@ public class LauncherConstants {
   }
 
   public static Translation2d iterativeMovingShotFromFunnelClearance(
-      Pose2d robot, ChassisSpeeds fieldSpeeds, Translation2d target, int iterations) {
+      Pose2d robot,
+      ChassisSpeeds fieldSpeeds,
+      Translation2d target,
+      int iterations,
+      boolean passing) {
     // Perform initial estimation (assuming unmoving robot) to get time of flight estimate
     double distance = launcherFromRobot(robot).getDistance(target);
-    double timeOfFlight = getTimeFromDistance(distance);
+    double timeOfFlight = getTimeFromDistance(distance, passing);
     Translation2d predictedTarget = target;
 
     // Iterate the process, getting better time of flight estimations and updating the predicted
@@ -199,7 +223,7 @@ public class LauncherConstants {
     for (int i = 0; i < iterations; i++) {
       predictedTarget = predictTargetPos(target, fieldSpeeds, timeOfFlight, robot);
       distance = launcherFromRobot(robot).getDistance(predictedTarget);
-      timeOfFlight = getTimeFromDistance(distance);
+      timeOfFlight = getTimeFromDistance(distance, passing);
     }
 
     return predictedTarget;
