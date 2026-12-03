@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
@@ -382,7 +384,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                getFollowPath(path4,true), AutosCommands.launcherCommand(systems)));
+                runWithPath(path4,AutosCommands.SOTM(systems), true,AutosCommands.shouldSOTM)));
 
                      autoChooser.addCmd(
         "DoubleNeutralTrench SLOW",
@@ -622,15 +624,16 @@ public class Autos {
    * @param path the path to follow
    * @param command the command to run parallel with the path
    * @param resetPose says whether to reset pose from current pose
+   * @param state the atomic boolean value to change between true/false
    * @return the combined path-following and shoot-on-the-move command
    */
-  public Command runWithPath(Path path, Command command, boolean resetPose) {
+  public Command runWithPath(Path path, Command command, boolean resetPose, AtomicBoolean state) {
     return BLineCommands.sequence(
-            Commands.runOnce(() -> AutosCommands.shouldSOTM.set(false)),
-            BLineCommands.deadline(
+            Commands.runOnce(() -> state.set(false)),
+            BLineCommands.parallel(
                 getFollowPath(
                     path, resetPose), // true if first path of auto, otherwise false as arguement
-                AutosCommands.SOTM(systems)))
-        .finallyDo(interrupted -> AutosCommands.shouldSOTM.set(false));
+                command))
+        .finallyDo(interrupted -> state.set(false));
   }
 }

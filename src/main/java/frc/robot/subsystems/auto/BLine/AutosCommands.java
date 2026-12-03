@@ -172,8 +172,8 @@ public class AutosCommands {
    */
   public static Command SOTM(Subsystems s) {
 
-    return Commands.waitUntil(shouldSOTM::get)
-        .andThen(launcherCommand(s))
-        .until(() -> !shouldSOTM.get());
+    return Commands.run(() -> launcherCommand(s), s.launcherSubsystem)
+    .onlyWhile(() -> shouldSOTM.get());
+
   }
 }
