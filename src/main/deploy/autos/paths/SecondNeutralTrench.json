@@ -124,8 +124,14 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 0.34,
+        "value": 0.75,
         "start_ordinal": 0,
+        "end_ordinal": 0,
+        "source": "auto_velocity"
+      },
+      {
+        "value": 1.41,
+        "start_ordinal": 1,
         "end_ordinal": 1,
         "source": "auto_velocity"
       },
@@ -140,14 +146,8 @@
         "end_ordinal": 3
       },
       {
-        "value": 0.43,
+        "value": 1.5,
         "start_ordinal": 4,
-        "end_ordinal": 5,
-        "source": "auto_velocity"
-      },
-      {
-        "value": 1.24,
-        "start_ordinal": 6,
         "end_ordinal": 6,
         "source": "auto_velocity"
       },
