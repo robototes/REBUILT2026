@@ -47,7 +47,6 @@ public class VisionIOLimelight implements VisionIO {
       return;
     }
 
-    // VERIFY the indices against your LLOS version's "hw" entry.
     double[] h = hw.getDoubleArray(NO_HW);
     if (h.length >= 4) {
       inputs.fps = h[3];
@@ -96,8 +95,6 @@ public class VisionIOLimelight implements VisionIO {
     return out;
   }
 
-  // VERIFY: BetterPoseEstimate field names for tagSpan / avgTagArea / latency / rawFiducials.
-  // They mirror LimelightHelpers.PoseEstimate and the constructor call in LLCamera.
   private static PoseObservation toObservation(BetterPoseEstimate e) {
     return new PoseObservation(
         e.timestampSeconds,

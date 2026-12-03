@@ -221,7 +221,7 @@ public class VisionSubsystem extends SubsystemBase {
   private final LoggedNetworkBoolean disableVision =
       new LoggedNetworkBoolean("disableVision", false);
 
-  /** Per-camera, per-solve-mode processing state (derived from measurements, not hardware). */
+  /** Per-camera, per-solve-mode processing state (derived from measurements). */
   private static final class CameraState {
     final double[] lastSeenTs = new double[2];
     final Pose2d[] lastPose = new Pose2d[2];
@@ -243,9 +243,9 @@ public class VisionSubsystem extends SubsystemBase {
     double maxAmbiguity;
     double xyStd;
     double thetaStd = Double.MAX_VALUE;
-    boolean trustedForDefense; // eligible to feed the defense residual EMA (if accepted)
+    boolean trustedForDefense;
     boolean visionTrusted; // basic bar used for the off-field reset
-    boolean highConfidence; // strict bar used for defense / corroborated resets
+    boolean highConfidence; // strict bar used for defense / corroborated camera resets
     boolean largeInnovation;
     String reject = null; // non-null = rejected
     String note = null; // accepted, with a note (e.g. a reset reason)
@@ -418,7 +418,7 @@ public class VisionSubsystem extends SubsystemBase {
       return c;
     }
     if (omega > VisionConstants.MAX_OMEGA_REJECT) {
-      c.reject = "angular-rate";
+      c.reject = "spinning too fast";
       return c;
     }
     if (!MathUtil.isNear(
@@ -459,18 +459,18 @@ public class VisionSubsystem extends SubsystemBase {
 
     if (tagCount == 1) {
       if (c.maxAmbiguity >= VisionConstants.MAX_AMBIGUITY_SINGLE) {
-        c.reject = "ambiguity";
+        c.reject = "too ambiguious";
         return c;
       }
       if (c.mt2 && avgDist > VisionConstants.MAX_DISTANCE_MT2_SINGLE) {
-        c.reject = "range";
+        c.reject = "too far";
         return c;
       }
     } else {
       double maxDist =
           c.mt2 ? VisionConstants.MAX_DISTANCE_MT2_MULTI : VisionConstants.MAX_DISTANCE_MT1_MULTI;
       if (avgDist > maxDist) {
-        c.reject = "range";
+        c.reject = "too far";
         return c;
       }
     }
@@ -521,8 +521,6 @@ public class VisionSubsystem extends SubsystemBase {
       if (harmonic <= 0) harmonic = 1.0 / (avgDist * avgDist + 1e-6);
       xy = A_XY_MT2.get() * Math.pow(avgDist, P_XY.get()) / Math.sqrt(harmonic) * ambInflation;
     } else {
-      // tagSpan / avgDist is the angular baseline proxy straight from the solve (no dependence on
-      // the odometry estimate, so there's no circularity). Retune A_XY_MT1 against your logs.
       double baseline =
           Math.max(obs.tagSpan() / Math.max(avgDist, 0.1), VisionConstants.MIN_ANGULAR_BASELINE);
       double condition = avgDist / baseline;
@@ -615,7 +613,7 @@ public class VisionSubsystem extends SubsystemBase {
         && c.residual > VisionConstants.DEFENSE_RESET_DISAGREEMENT) {
       resetReason = "odometry-reset-defense";
     } else if (c.largeInnovation) {
-      // A frame that disagrees hugely with odometry is either a kidnapped robot or a bad solve
+      // A frame that disagrees hugely with odometry is either a teleported robot or a bad solve
       // (mirrored/symmetric tags). Only believe it if a second, independent frame agrees.
       if (!c.highConfidence) {
         c.reject = "innovation-low-confidence";
