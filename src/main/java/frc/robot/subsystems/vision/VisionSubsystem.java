@@ -1,7 +1,6 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.vision;
 
 import com.ctre.phoenix6.Utils;
-import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.Matrix;
@@ -14,9 +13,6 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.FieldObject2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -24,24 +20,30 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.sim.ShowVisionOnField;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
+import frc.robot.subsystems.vision.VisionIO.PoseObservation;
+import frc.robot.subsystems.vision.VisionIO.PoseObservationType;
+import frc.robot.subsystems.vision.VisionIO.TagObservation;
 import frc.robot.util.AllianceUtils;
-import frc.robot.util.BetterPoseEstimate;
-import frc.robot.util.LLCamera;
-import frc.robot.util.LimelightHelpers.RawFiducial;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 public class VisionSubsystem extends SubsystemBase {
-  private static final String LIMELIGHT_A = Hardware.LIMELIGHT_A;
-  private static final String LIMELIGHT_B = Hardware.LIMELIGHT_B;
-  private static final String LIMELIGHT_C = Hardware.LIMELIGHT_C;
+
+  private static final String[] CAMERA_NAMES = {
+    Hardware.LIMELIGHT_A, Hardware.LIMELIGHT_B, Hardware.LIMELIGHT_C
+  };
+  private static final int CAM_A = 0;
+  private static final int CAM_B = 1;
+  private static final int CAM_C = 2;
+  private static final TagObservation[] EMPTY_FIDUCIALS = new TagObservation[0];
+  private static final PoseObservation[] EMPTY_POSES = new PoseObservation[0];
 
   public boolean limelightaOnline = false;
   public boolean limelightbOnline = false;
   public boolean limelightcOnline = false;
 
-  private Matrix<N3, N1> stdDevs = null;
+  private static final String VISION_TABLE = "vision/";
 
   private static LoggedNetworkNumber A_XY_MT2 =
       new LoggedNetworkNumber("Tuning/vision/A_XY_MT2", 0.07);
@@ -66,7 +68,6 @@ public class VisionSubsystem extends SubsystemBase {
     private static final double MAX_DISTANCE_MT2 = 5.0;
 
     // Pose 3D sanity
-    private static final double STALENESS_THRESHOLD = 1.0;
     private static final double ROTATION_TOLERANCE = 12.0;
 
     // Field boundary
@@ -124,59 +125,95 @@ public class VisionSubsystem extends SubsystemBase {
   private final LoggedNetworkBoolean disableVision =
       new LoggedNetworkBoolean("disableVision", false);
 
-  private final LLCamera ACamera = new LLCamera(LIMELIGHT_A);
-  private final LLCamera BCamera = new LLCamera(LIMELIGHT_B);
-  private final LLCamera CCamera = new LLCamera(LIMELIGHT_C);
-
   private static final String RAW_POSE_KEY_A = "vision/rawFieldPose3dA";
   private static final String RAW_POSE_KEY_B = "vision/rawFieldPose3dB";
   private static final String RAW_POSE_KEY_C = "vision/rawFieldPose3dC";
+  private static final String[] RAW_POSE_KEYS = {RAW_POSE_KEY_A, RAW_POSE_KEY_B, RAW_POSE_KEY_C};
+
+  /**
+   * Per-camera processing state. This used to live inside LLCamera. It is derived from accepted
+   * measurements (not from hardware).
+   */
+  private static class CameraState {
+    double lastTimestampMT1 = 0;
+    double lastTimestampMT2 = 0;
+    Pose2d lastPoseMT1 = null;
+    Pose2d lastPoseMT2 = null;
+  }
+
+  private final VisionIO[] io;
+  private final VisionIOInputsAutoLogged[] inputs;
+  private final CameraState[] cameraStates;
 
   private double lastTimestampSeconds = 0;
   private Pose2d lastFieldPose = null;
   private CommandSwerveDrivetrain drivetrain;
 
-  private record VisionPoseTracking(
-      SwerveDriveState swerveState, ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
+  private record VisionPoseTracking(ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
 
   private VisionPoseTracking visionPoseTracking;
   private ShowVisionOnField m_showVisionOnField;
 
-  public VisionSubsystem(CommandSwerveDrivetrain drivetrain) {
+  // Locked to 3 ios
+  public VisionSubsystem(CommandSwerveDrivetrain drivetrain, VisionIO[] io) {
     this.drivetrain = drivetrain;
+    this.io = io;
+    inputs = new VisionIOInputsAutoLogged[io.length];
+    cameraStates = new CameraState[io.length];
+    for (int i = 0; i < io.length; i++) {
+      inputs[i] = new VisionIOInputsAutoLogged();
+      cameraStates[i] = new CameraState();
+    }
 
     // TODO: Log this with Telemetry WPILib 2027 no support or workaround from advantage kit
     robotField = new Field2d();
     SmartDashboard.putData(robotField);
     rawVisionFieldObject = robotField.getObject("RawVision");
 
-    Logger.recordOutput("vision/limelight-a_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-b_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-c_Last timestamp", 0.0);
-    Logger.recordOutput("vision/limelight-a_Num targets", 0);
-    Logger.recordOutput("vision/limelight-b_Num targets", 0);
-    Logger.recordOutput("vision/limelight-c_Num targets", 0);
-    Logger.recordOutput("vision/limelight-a_time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-b_time since last reading", 0.0);
-    Logger.recordOutput("vision/limelight-c_time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-a/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-b/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-c/Last timestampMT1", 0.0);
+    Logger.recordOutput("vision/limelight-a/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-b/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-c/Last timestampMT2", 0.0);
+    Logger.recordOutput("vision/limelight-a/Num targets", 0);
+    Logger.recordOutput("vision/limelight-b/Num targets", 0);
+    Logger.recordOutput("vision/limelight-c/Num targets", 0);
+    Logger.recordOutput("vision/limelight-a/time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-b/time since last reading", 0.0);
+    Logger.recordOutput("vision/limelight-c/time since last reading", 0.0);
   }
 
-  public void update() {
+  @Override
+  /** Must be called once per robot loop. */
+  public void periodic() {
+
+    // 1. Read + log inputs (or load them from the log in replay). This always runs, even when
+    //    vision is disabled, so the log stays complete.
+    for (int i = 0; i < io.length; i++) {
+      io[i].updateInputs(inputs[i]);
+      Logger.processInputs(VISION_TABLE + CAMERA_NAMES[i], inputs[i]);
+    }
+
+    // 2. Logic + outputs
     if (getDisableVision()) {
-      Logger.recordOutput("/vision/limelight-a_rejectReason", "vision-disabled");
-      Logger.recordOutput("/vision/limelight-b_rejectReason", "vision-disabled");
-      Logger.recordOutput("/vision/limelight-c_rejectReason", "vision-disabled");
+      for (String name : CAMERA_NAMES) {
+        Logger.recordOutput("/vision/" + name + "/rejectReason", "vision-disabled");
+        for (int i = 0; i < io.length; i++) {
+          inputs[i].connected = false;
+          inputs[i].fiducials = EMPTY_FIDUCIALS;
+          inputs[i].poseObservations = EMPTY_POSES;
+        }
+      }
       return;
     }
 
-    limelightaOnline = isLimeLightOnline(LIMELIGHT_A);
-    limelightbOnline = isLimeLightOnline(LIMELIGHT_B);
-    limelightcOnline = isLimeLightOnline(LIMELIGHT_C);
+    limelightaOnline = inputs[CAM_A].connected;
+    limelightbOnline = inputs[CAM_B].connected;
+    limelightcOnline = inputs[CAM_C].connected;
 
-    SwerveDriveState swerveDriveState = drivetrain.getState();
     visionPoseTracking =
-        new VisionPoseTracking(
-            swerveDriveState, swerveDriveState.Speeds, new Pose3d(swerveDriveState.Pose));
+        new VisionPoseTracking(drivetrain.inputs.Speeds, new Pose3d(drivetrain.inputs.Pose));
 
     // Compute defense state once per update cycle so all cameras see the same value.
     // isUnderDefense() uses lastFieldPose and visionPoseTracking, both of which are
@@ -184,115 +221,104 @@ public class VisionSubsystem extends SubsystemBase {
     boolean underDefense = isUnderDefense(visionPoseTracking);
     Logger.recordOutput("vision/underDefense", underDefense);
 
-    processCamera(ACamera, limelightaOnline, RAW_POSE_KEY_A, visionPoseTracking, underDefense);
-    processCamera(BCamera, limelightbOnline, RAW_POSE_KEY_B, visionPoseTracking, underDefense);
-    processCamera(CCamera, limelightcOnline, RAW_POSE_KEY_C, visionPoseTracking, underDefense);
+    processCamera(CAM_A, visionPoseTracking, underDefense);
+    processCamera(CAM_B, visionPoseTracking, underDefense);
+    processCamera(CAM_C, visionPoseTracking, underDefense);
     updateCameraView(visionPoseTracking);
   }
 
   private void processCamera(
-      LLCamera camera,
-      boolean cameraOnline,
-      String rawPoseKey,
-      VisionPoseTracking visionPoseTracking,
-      boolean underDefense) {
-    if (!cameraOnline) return;
-    RawFiducial[] rawFiducials = camera.getRawFiducials();
-    if (rawFiducials == null) return;
+      int cameraIndex, VisionPoseTracking visionPoseTracking, boolean underDefense) {
+    VisionIOInputsAutoLogged cameraInputs = inputs[cameraIndex];
+    if (!cameraInputs.connected) return;
 
-    double maxAmbiguity = getMaxAmbiguity(rawFiducials);
-    BetterPoseEstimate mt1Estimate = camera.getBetterPoseEstimate();
-    BetterPoseEstimate mt2Estimate = camera.getPoseEstimateMegatag2();
+    TagObservation[] fiducials = cameraInputs.fiducials;
+    double maxAmbiguity = getMaxAmbiguity(fiducials);
 
-    processLimelight(
-        mt1Estimate,
-        rawPoseKey,
-        maxAmbiguity,
-        visionPoseTracking,
-        rawFiducials,
-        camera,
-        underDefense,
-        camera.getName());
-    processLimelight(
-        mt2Estimate,
-        rawPoseKey,
-        maxAmbiguity,
-        visionPoseTracking,
-        rawFiducials,
-        camera,
-        underDefense,
-        camera.getName());
+    // Observations are processed MT1 then MT2.
+    for (PoseObservation observation : cameraInputs.poseObservations) {
+      processLimelight(
+          observation, cameraIndex, maxAmbiguity, visionPoseTracking, fiducials, underDefense);
+    }
   }
 
   private void processLimelight(
-      BetterPoseEstimate estimate,
-      String rawPoseKey,
+      PoseObservation observation,
+      int cameraIndex,
       double maxAmbiguity,
       VisionPoseTracking visionPoseTracking,
-      RawFiducial[] rawFiducials,
-      LLCamera camera,
-      boolean underDefense,
-      String cameraName) {
+      TagObservation[] fiducials,
+      boolean underDefense) {
 
-    if (estimate == null || estimate.tagCount <= 0) return;
-    Logger.recordOutput(rawPoseKey + (estimate.isMegaTag2 ? "_MT2" : "_MT1"), estimate.pose3d);
+    if (observation == null || observation.tagCount() <= 0) return;
 
-    Pose2d visionPose2d = estimate.pose3d.toPose2d();
-    if (estimate.timestampSeconds == camera.getLastTimestampSeconds()) {
-      publishDiagnostics(estimate, visionPose2d, camera, "stale-timestamp", cameraName);
+    String cameraName = CAMERA_NAMES[cameraIndex] + "/";
+    CameraState state = cameraStates[cameraIndex];
+    boolean isMegaTag2 = observation.type() == PoseObservationType.MEGATAG_2;
+    Pose3d pose3d = observation.pose();
+    double timestamp = observation.timestamp();
+
+    Logger.recordOutput(RAW_POSE_KEYS[cameraIndex] + (isMegaTag2 ? "_MT2" : "_MT1"), pose3d);
+
+    Pose2d visionPose2d = pose3d.toPose2d();
+    if (timestamp == (isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1)) {
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "stale-timestamp", isMegaTag2);
       return;
     }
 
     if (!MathUtil.isNear(
             0,
-            estimate.pose3d.getRotation().getX(),
+            pose3d.getRotation().getX(),
             Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
         || !MathUtil.isNear(
             0,
-            estimate.pose3d.getRotation().getY(),
+            pose3d.getRotation().getY(),
             Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
         || (lastFieldPose != null && lastFieldPose.equals(visionPose2d))) {
       publishDiagnostics(
-          estimate, visionPose2d, camera, "impossible-rotation or height", cameraName);
+          observation, visionPose2d, cameraIndex, "impossible-rotation or height", isMegaTag2);
       return;
     }
 
     if (!isPoseOnField(visionPose2d)) {
-      publishDiagnostics(estimate, visionPose2d, camera, "off-field", cameraName);
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "off-field", isMegaTag2);
       return;
     }
 
-    Pose2d lastVisionPose = estimate.isMegaTag2 ? camera.getlastPoseMT2() : camera.getlastPoseMT1();
+    Pose2d lastVisionPose = isMegaTag2 ? state.lastPoseMT2 : state.lastPoseMT1;
     if (!isVelocityPlausible(
         visionPose2d,
-        estimate.timestampSeconds,
+        timestamp,
         lastVisionPose,
-        camera.getLastTimestampSeconds(),
+        isMegaTag2 ? state.lastTimestampMT2 : state.lastTimestampMT1,
         underDefense)) {
-      publishDiagnostics(estimate, visionPose2d, camera, "velocity-implausible", cameraName);
+      publishDiagnostics(
+          observation, visionPose2d, cameraIndex, "velocity-implausible", isMegaTag2);
       return;
     }
 
-    double spread = getMultiTagSpread(rawFiducials, estimate.pose3d, AllianceUtils.FIELD_LAYOUT);
+    double spread = getMultiTagSpread(fiducials, pose3d, AllianceUtils.FIELD_LAYOUT);
     if (spread > VisionConstants.SPREAD_REJECT) {
-      Logger.recordOutput("vision/" + cameraName + "_tagSpread", spread);
-      publishDiagnostics(estimate, visionPose2d, camera, "inter-tag-inconsistent", cameraName);
+      Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
+      publishDiagnostics(
+          observation, visionPose2d, cameraIndex, "inter-tag-inconsistent", isMegaTag2);
       return;
     }
 
-    double avgTagDist = estimate.avgTagDist;
-    if (estimate.isMegaTag2) {
+    double avgTagDist = observation.averageTagDistance();
+    Matrix<N3, N1> stdDevs;
+    if (isMegaTag2) {
       stdDevs =
           getEstimationStdDevsLimelightMT2(
-              avgTagDist, estimate.tagCount, maxAmbiguity, rawFiducials, cameraName);
+              avgTagDist, observation.tagCount(), maxAmbiguity, fiducials, cameraName);
     } else {
       stdDevs =
           getEstimationStdDevsLimelightMT1(
-              avgTagDist, estimate.tagCount, maxAmbiguity, rawFiducials, cameraName);
+              avgTagDist, observation.tagCount(), maxAmbiguity, fiducials, cameraName);
     }
 
     if (stdDevs.get(0, 0) >= Double.MAX_VALUE) {
-      publishDiagnostics(estimate, visionPose2d, camera, "ambiguity-or-range", cameraName);
+      publishDiagnostics(observation, visionPose2d, cameraIndex, "ambiguity-or-range", isMegaTag2);
       return;
     }
 
@@ -309,32 +335,32 @@ public class VisionSubsystem extends SubsystemBase {
       m_showVisionOnField.showPointInTimeVisionEstimate(
           ShowVisionOnField.FieldType.SIMULATION_FIELD,
           cameraName,
-          estimate.isMegaTag2,
-          java.util.Optional.of(estimate.pose3d.toPose2d()));
+          isMegaTag2,
+          java.util.Optional.of(pose3d.toPose2d()));
     }
 
-    maybeResetToVision(visionPose2d, maxAmbiguity, estimate.tagCount, cameraName);
+    maybeResetToVision(visionPose2d, maxAmbiguity, observation.tagCount(), cameraName);
 
-    drivetrain.addVisionMeasurement(
-        visionPose2d, Utils.fpgaToCurrentTime(estimate.timestampSeconds), stdDevs);
-    robotField.setRobotPose(drivetrain.getState().Pose);
+    drivetrain.addVisionMeasurement(visionPose2d, Utils.fpgaToCurrentTime(timestamp), stdDevs);
+    robotField.setRobotPose(drivetrain.inputs.Pose);
 
-    if (estimate.isMegaTag2) {
-      camera.setlastPoseMT2(visionPose2d);
+    if (isMegaTag2) {
+      state.lastPoseMT2 = visionPose2d;
+      state.lastTimestampMT2 = timestamp;
     } else {
-      camera.setlastPoseMT1(visionPose2d);
+      state.lastPoseMT1 = visionPose2d;
+      state.lastTimestampMT1 = timestamp;
     }
-    camera.setLastTimestampSeconds(estimate.timestampSeconds);
 
-    if (estimate.timestampSeconds >= lastTimestampSeconds) {
-      Logger.recordOutput("vision/fieldPose3d", estimate.pose3d);
+    if (timestamp >= lastTimestampSeconds) {
+      Logger.recordOutput("vision/fieldPose3d", pose3d);
       lastFieldPose = visionPose2d;
       rawVisionFieldObject.setPose(lastFieldPose);
-      lastTimestampSeconds = estimate.timestampSeconds;
+      lastTimestampSeconds = timestamp;
     }
 
-    Logger.recordOutput("vision/" + cameraName + "_tagSpread", spread);
-    publishDiagnostics(estimate, visionPose2d, camera, "none", cameraName);
+    Logger.recordOutput("vision/" + cameraName + "tagSpread", spread);
+    publishDiagnostics(observation, visionPose2d, cameraIndex, "none", isMegaTag2);
   }
 
   private boolean isUnderDefense(VisionPoseTracking visionPoseTracking) {
@@ -349,7 +375,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     boolean positionDiverged = false;
     if (lastFieldPose != null) {
-      double timeSinceVision = Timer.getFPGATimestamp() - lastTimestampSeconds;
+      double timeSinceVision = now() - lastTimestampSeconds;
       Pose2d drivePose = visionPoseTracking.drivePose3d.toPose2d();
       double disagreement = lastFieldPose.getTranslation().getDistance(drivePose.getTranslation());
       double expectedDrift =
@@ -359,6 +385,14 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     return likelySpun || positionDiverged;
+  }
+
+  /**
+   * Replay-safe replacement for Timer.getFPGATimestamp(). Logger.getTimestamp() returns
+   * microseconds and follows the logged clock during replay.
+   */
+  private static double now() {
+    return Logger.getTimestamp() / 1.0e6;
   }
 
   /**
@@ -398,8 +432,8 @@ public class VisionSubsystem extends SubsystemBase {
    * RMS spread of per-tag independent distance estimates vs the reported pose.
    *
    * <p>Both sides are full 3D distances: distancePerPose = 3D Euclidean from reported robot origin
-   * (Z=0) to tag (Z=tagHeight) rf.distToRobot = 3D distance reported by Limelight from robot origin
-   * to tag
+   * (Z=0) to tag (Z=tagHeight) rf.distToRobot() = 3D distance reported by Limelight from robot
+   * origin to tag
    *
    * <p>This makes both sides consistent. No camera height constant needed because distToRobot is
    * already robot-origin referenced (Limelight applies the robot-to-camera transform internally).
@@ -408,13 +442,13 @@ public class VisionSubsystem extends SubsystemBase {
    * SPREAD_REJECT+1 if any tag ID is unknown (immediate hard reject).
    */
   private double getMultiTagSpread(
-      RawFiducial[] fiducials, Pose3d reportedPose, AprilTagFieldLayout aprilTagFieldLayout) {
+      TagObservation[] fiducials, Pose3d reportedPose, AprilTagFieldLayout aprilTagFieldLayout) {
     if (aprilTagFieldLayout == null || fiducials == null || fiducials.length < 2) return 0.0;
 
     double sumSqErr = 0;
     int count = 0;
-    for (RawFiducial rf : fiducials) {
-      var tagPoseOpt = aprilTagFieldLayout.getTagPose(rf.id);
+    for (TagObservation rf : fiducials) {
+      var tagPoseOpt = aprilTagFieldLayout.getTagPose(rf.id());
       if (tagPoseOpt.isEmpty()) {
         // Unknown tag ID — could be a misread. Reject the whole observation.
         return VisionConstants.SPREAD_REJECT + 1.0;
@@ -423,7 +457,7 @@ public class VisionSubsystem extends SubsystemBase {
           reportedPose
               .getTranslation()
               .getDistance(tagPoseOpt.get().getTranslation()); // what the pose says
-      double err = distancePerPose - rf.distToRobot;
+      double err = distancePerPose - rf.distToRobot();
       sumSqErr += err * err;
       count++;
     }
@@ -438,7 +472,7 @@ public class VisionSubsystem extends SubsystemBase {
    */
   private void maybeResetToVision(
       Pose2d visionPose, double maxAmbiguity, int tagCount, String cameraName) {
-    Pose2d odomPose = drivetrain.getState().Pose;
+    Pose2d odomPose = drivetrain.inputs.Pose;
     boolean odomOffField = !isPoseOnField(odomPose);
     boolean visionTrusted =
         maxAmbiguity < VisionConstants.RESET_MAX_AMBIGUITY
@@ -446,7 +480,7 @@ public class VisionSubsystem extends SubsystemBase {
             && isPoseOnField(visionPose);
     if (odomOffField && visionTrusted) {
       drivetrain.resetTranslation(visionPose.getTranslation());
-      Logger.recordOutput("vision/" + cameraName + "_rejectReason", "odometry-reset");
+      Logger.recordOutput("vision/" + cameraName + "/rejectReason", "odometry-reset");
     }
   }
 
@@ -455,7 +489,7 @@ public class VisionSubsystem extends SubsystemBase {
       double avgTagDist,
       int numOfTags,
       double maxAmbiguity,
-      RawFiducial[] rawFiducials,
+      TagObservation[] fiducials,
       String cameraName) {
 
     if (maxAmbiguity >= VisionConstants.MAX_AMBIGUITY) {
@@ -466,7 +500,7 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     double ambiguityInflation = 1.0 / Math.pow(1.0 - maxAmbiguity, 2.0);
-    double harmonicSum = computeHarmonicSum(rawFiducials);
+    double harmonicSum = computeHarmonicSum(fiducials);
     if (harmonicSum <= 0) harmonicSum = 1.0 / (avgTagDist * avgTagDist + 1e-6);
 
     double xy =
@@ -479,8 +513,8 @@ public class VisionSubsystem extends SubsystemBase {
             ? Double.MAX_VALUE
             : VisionConstants.STD_DEVS_MT1_THETA * ambiguityInflation;
 
-    Logger.recordOutput("vision/" + cameraName + " Mt1 STD xy", xy);
-    Logger.recordOutput("vision/" + cameraName + " Mt1 STD theta", theta);
+    Logger.recordOutput("vision/" + cameraName + " MT1 STD xy", xy);
+    Logger.recordOutput("vision/" + cameraName + " MT1 STD theta", theta);
     return VecBuilder.fill(xy, xy, theta);
   }
 
@@ -489,7 +523,7 @@ public class VisionSubsystem extends SubsystemBase {
       double avgTagDist,
       int numOfTags,
       double maxAmbiguity,
-      RawFiducial[] rawFiducials,
+      TagObservation[] fiducials,
       String cameraName) {
 
     if (maxAmbiguity >= VisionConstants.MAX_AMBIGUITY) {
@@ -500,7 +534,7 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     double ambiguityInflation = 1.0 / Math.pow(1.0 - maxAmbiguity, 2.0);
-    double harmonicSum = computeHarmonicSum(rawFiducials);
+    double harmonicSum = computeHarmonicSum(fiducials);
     if (harmonicSum <= 0) harmonicSum = 1.0 / (avgTagDist * avgTagDist + 1e-6);
 
     double xy =
@@ -509,16 +543,16 @@ public class VisionSubsystem extends SubsystemBase {
             / Math.sqrt(harmonicSum)
             * ambiguityInflation;
 
-    Logger.recordOutput("vision/" + cameraName + " Mt2 STD xy", xy);
+    Logger.recordOutput("vision/" + cameraName + " MT2 STD xy", xy);
     // θ = MAX_VALUE: heading comes from gyro, not vision
     return VecBuilder.fill(xy, xy, Double.MAX_VALUE);
   }
 
-  private double computeHarmonicSum(RawFiducial[] rawFiducials) {
-    if (rawFiducials == null || rawFiducials.length == 0) return 0.0;
+  private double computeHarmonicSum(TagObservation[] fiducials) {
+    if (fiducials == null || fiducials.length == 0) return 0.0;
     double sum = 0.0;
-    for (RawFiducial rf : rawFiducials) {
-      double dist = rf.distToRobot > 0.01 ? rf.distToRobot : rf.distToCamera;
+    for (TagObservation rf : fiducials) {
+      double dist = rf.distToRobot() > 0.01 ? rf.distToRobot() : rf.distToCamera();
       if (dist > 0.01) sum += 1.0 / (dist * dist);
     }
     return sum;
@@ -529,32 +563,43 @@ public class VisionSubsystem extends SubsystemBase {
    * correct: one bad tag in a multi-tag solve poisons the whole observation regardless of how good
    * the other tags are.
    */
-  public double getMaxAmbiguity(RawFiducial[] rfs) {
-    if (rfs == null || rfs.length == 0) return 0;
+  public double getMaxAmbiguity(TagObservation[] fiducials) {
+    if (fiducials == null || fiducials.length == 0) return 0;
     double max = 0;
-    for (RawFiducial rf : rfs) max = Math.max(max, rf.ambiguity);
+    for (TagObservation rf : fiducials) max = Math.max(max, rf.ambiguity());
     return max;
   }
 
   private void publishDiagnostics(
-      BetterPoseEstimate estimate,
+      PoseObservation observation,
       Pose2d visionPose2d,
-      LLCamera camera,
+      int cameraIndex,
       String rejectionReason,
-      String cameraName) {
-    if (estimate.timestampSeconds >= lastTimestampSeconds) {
-      Logger.recordOutput("vision/" + cameraName + "_rejectReason", rejectionReason);
+      boolean isMT2) {
+    if (observation.timestamp() >= lastTimestampSeconds) {
+      String cameraName = CAMERA_NAMES[cameraIndex] + "/";
+      Logger.recordOutput("vision/" + cameraName + "rejectReason", rejectionReason);
       Logger.recordOutput(
-          "vision/" + cameraName + "_visionError",
-          getVisionPoseError(visionPose2d, estimate.timestampSeconds));
-      Logger.recordOutput(
-          "vision/" + cameraName + "_Last timestamp", camera.getLastTimestampSeconds());
-      Logger.recordOutput("vision/" + cameraName + "_Num targets", camera.getNumTargets());
+          "vision/" + cameraName + "visionError",
+          getVisionPoseError(visionPose2d, observation.timestamp()));
+      if (isMT2) {
+        Logger.recordOutput(
+            "vision/" + cameraName + "Last timestampMT2",
+            cameraStates[cameraIndex].lastTimestampMT2);
+      } else {
+        Logger.recordOutput(
+            "vision/" + cameraName + "Last timestampMT1",
+            cameraStates[cameraIndex].lastTimestampMT1);
+      }
+      Logger.recordOutput("vision/" + cameraName + "Num targets", observation.tagCount());
     }
   }
 
   public int getNumTargets() {
-    return ACamera.getNumTargets() + BCamera.getNumTargets();
+
+    return inputs[CAM_A].fiducials.length
+        + inputs[CAM_B].fiducials.length
+        + inputs[CAM_C].fiducials.length;
   }
 
   public double getLastTimestampSeconds() {
@@ -570,7 +615,7 @@ public class VisionSubsystem extends SubsystemBase {
   }
 
   public double getTimeSinceLastReading() {
-    return Timer.getFPGATimestamp() - lastTimestampSeconds;
+    return now() - lastTimestampSeconds;
   }
 
   public double getDistanceToTargetViaPoseEstimation(Pose2d yourPose, Pose2d targetPose) {
@@ -592,15 +637,6 @@ public class VisionSubsystem extends SubsystemBase {
           "vision/compBotRightCameraView",
           visionPoseTracking.drivePose3d.transformBy(COMP_BOT_RIGHT_CAMERA));
     }
-  }
-
-  public boolean isLimeLightOnline(String name) {
-    NetworkTable table = NetworkTableInstance.getDefault().getTable(name);
-    if (table == null) return false;
-    long lastChange = table.getEntry("hb").getLastChange();
-    if (lastChange == 0) return false;
-    double lastChangeSecs = lastChange / 1_000_000.0;
-    return (Timer.getFPGATimestamp() - lastChangeSecs) < VisionConstants.STALENESS_THRESHOLD;
   }
 
   private double getVisionPoseError(Pose2d visionPose2d, double timestampSeconds) {

@@ -18,7 +18,6 @@ import static frc.robot.Subsystems.SubsystemConstants.VISION_ENABLED;
 import frc.robot.generated.CompTunerConstants;
 import frc.robot.sensors.LEDSubsystem;
 import frc.robot.subsystems.Blocker;
-import frc.robot.subsystems.VisionSubsystem;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
 import frc.robot.subsystems.index.Feeder;
 import frc.robot.subsystems.index.IndexerSubsystem;
@@ -30,6 +29,10 @@ import frc.robot.subsystems.launcher.Flywheels;
 import frc.robot.subsystems.launcher.Hood;
 import frc.robot.subsystems.launcher.LauncherSubsystem;
 import frc.robot.subsystems.launcher.TurretSubsystem;
+import frc.robot.subsystems.vision.VisionIO;
+import frc.robot.subsystems.vision.VisionIOLimelight;
+import frc.robot.subsystems.vision.VisionSubsystem;
+import frc.robot.util.robotType.RobotMode;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
 
 public class Subsystems {
@@ -87,16 +90,24 @@ public class Subsystems {
       drivebaseSubsystem = null;
     }
 
-    if (INTAKE_ROLLERS_ENABLED) {
-      intakeRollers = new IntakeRollers();
+    if (VISION_ENABLED && DRIVEBASE_ENABLED) {
+      VisionIO[] visionIO =
+          (Robot.currentMode == RobotMode.REPLAY)
+              ? new VisionIO[] {new VisionIO() {}, new VisionIO() {}, new VisionIO() {}}
+              : new VisionIO[] {
+                new VisionIOLimelight(Hardware.LIMELIGHT_A),
+                new VisionIOLimelight(Hardware.LIMELIGHT_B),
+                new VisionIOLimelight(Hardware.LIMELIGHT_C)
+              };
+      visionSubsystem = new VisionSubsystem(drivebaseSubsystem, visionIO);
     } else {
-      intakeRollers = null;
+      visionSubsystem = null;
     }
 
-    if (INTAKE_ARM_ENABLED) {
-      intakePivot = new IntakePivot();
+    if (TURRET_ENABLED) {
+      turretSubsystem = new TurretSubsystem(drivebaseSubsystem);
     } else {
-      intakePivot = null;
+      turretSubsystem = null;
     }
 
     if (FLYWHEELS_ENABLED) {
@@ -111,6 +122,12 @@ public class Subsystems {
       hood = null;
     }
 
+    if (LAUNCHER_ENABLED) {
+      launcherSubsystem = new LauncherSubsystem(this);
+    } else {
+      launcherSubsystem = null;
+    }
+
     if (SPINDEXER_ENABLED) {
       spindexerSubsystem = new Spindexer();
     } else {
@@ -123,46 +140,39 @@ public class Subsystems {
       feederSubsystem = null;
     }
 
-    if (INTAKE_ENABLED) {
-      intakeSubsystem = new IntakeSubsystem(intakePivot, intakeRollers);
-    } else {
-      intakeSubsystem = null;
-    }
-
-    if (TURRET_ENABLED) {
-      turretSubsystem = new TurretSubsystem(drivebaseSubsystem);
-    } else {
-      turretSubsystem = null;
-    }
-
-    if (LAUNCHER_ENABLED) {
-      launcherSubsystem = new LauncherSubsystem(this);
-    } else {
-      launcherSubsystem = null;
-    }
-
     if (INDEXER_ENABLED) {
       indexerSubsystem = new IndexerSubsystem(feederSubsystem, spindexerSubsystem);
     } else {
       indexerSubsystem = null;
     }
 
-    if (LEDS_ENABLED) {
-      ledSubsystem = new LEDSubsystem();
+    if (INTAKE_ROLLERS_ENABLED) {
+      intakeRollers = new IntakeRollers();
     } else {
-      ledSubsystem = null;
+      intakeRollers = null;
     }
 
-    if (VISION_ENABLED && DRIVEBASE_ENABLED) {
-      visionSubsystem = new VisionSubsystem(drivebaseSubsystem);
+    if (INTAKE_ARM_ENABLED) {
+      intakePivot = new IntakePivot();
     } else {
-      visionSubsystem = null;
+      intakePivot = null;
     }
 
+    if (INTAKE_ENABLED) {
+      intakeSubsystem = new IntakeSubsystem(intakePivot, intakeRollers);
+    } else {
+      intakeSubsystem = null;
+    }
     if (BLOCKER_ENABLED) {
       blocker = new Blocker();
     } else {
       blocker = null;
+    }
+
+    if (LEDS_ENABLED) {
+      ledSubsystem = new LEDSubsystem();
+    } else {
+      ledSubsystem = null;
     }
   }
 }
