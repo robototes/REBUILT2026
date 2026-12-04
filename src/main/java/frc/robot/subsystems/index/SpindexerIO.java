@@ -9,4 +9,15 @@ public interface SpindexerIO {
   }
 
   public void updateInputs(SpindexerIOInputs inputs);
+
+  public default void setVelocity(double rps, double accelRotPerSecSq) {}
+
+  public default void stop() {}
+
+  // Simulation hooks (no-ops unless the implementation drives a simulated motor)
+  public default double getSimMotorVoltage() {
+    return 0.0;
+  }
+
+  public default void setSimRotorVelocity(double rotorVelocityRPS) {}
 }
