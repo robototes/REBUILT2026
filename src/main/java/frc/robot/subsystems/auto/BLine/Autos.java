@@ -387,7 +387,15 @@ public class Autos {
                 runWithPath(path4,AutosCommands.SOTM(systems), true,AutosCommands.shouldSOTM)));
 
                      autoChooser.addCmd(
-        "DoubleNeutralTrench SLOW",
+        "DoubleNeutralTrench SLOW TRIPLE",
+        () ->
+            Commands.sequence(
+                Commands.waitSeconds(getDelay()),
+                getFollowPath(path5,  true),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path6, false),AutosCommands.launcherCommand(5,systems),
+                 getFollowPath(path4, false), AutosCommands.launcherCommand(systems)));
+               autoChooser.addCmd("DoubleNeutralTrench SLOW ",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
