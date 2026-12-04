@@ -68,9 +68,8 @@ public class LoggedAutoChooser {
                 .withName("Auto Chooser Alliance Handler"));
 
     // Registers an empty command as the default autonomous selection.
-    choices.put(DEFAULT_NAME,() -> Commands.none());
+    choices.put(DEFAULT_NAME, () -> Commands.none());
     impl.addDefaultOption(DEFAULT_NAME, DEFAULT_NAME);
-
   }
 
   /**

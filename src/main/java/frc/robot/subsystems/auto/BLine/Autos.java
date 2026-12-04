@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
@@ -92,8 +91,12 @@ public class Autos {
   private final Path Path3 = new Path("default");
 
   private final Path path4 = new Path("SOTM TEST");
-   private final Path path5 = new Path("FIRST SLOW");
-      private final Path path6 = new Path("secondneutraltrench SLOW");
+  private final Path path5 = new Path("FIRST SLOW");
+  private final Path path6 = new Path("secondneutraltrench SLOW");
+  private final Path path7 = new Path("secondneutraltrench TURBO");
+  private final Path path8 = new Path("FIRST TURBO");
+  private final Path path9 = new Path("THIRD CYCLE");
+  private final Path path10 = new Path("FULL THIRD CYCLE");
 
   /** First neutral trench path with a configured handoff threshold. */
   private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
@@ -107,7 +110,6 @@ public class Autos {
   private final TunedPath tunedPath4 = TunedPath.of("SOTM TEST", 0.15);
   private final TunedPath tunedPath5 = TunedPath.of("FIRST SLOW", 0.15);
   private final TunedPath tunedPath6 = TunedPath.of("secondneutraltrench SLOW", 0.15);
-
 
   /** Field visualization used to display autonomous path information. */
   private final Field2d field = new Field2d();
@@ -210,8 +212,8 @@ public class Autos {
     pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
-     pathsMap.put("FIRST SLOW", List.of(path5));
-       pathsMap.put("DoubleNeutralTrench SLOW", List.of(path5,path6));
+    pathsMap.put("FIRST SLOW", List.of(path5));
+    pathsMap.put("DoubleNeutralTrench SLOW", List.of(path5, path6));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
@@ -271,10 +273,10 @@ public class Autos {
    */
   public Path getSelectedPath() {
     String selectedAuto = autoChooser.getSelected();
-    List<Path> selectedPaths = pathsMap.getOrDefault(selectedAuto,List.of(Path3));
+    List<Path> selectedPaths = pathsMap.getOrDefault(selectedAuto, List.of(Path3));
 
     if (selectedPaths == null || selectedPaths.isEmpty()) {
-      //return Path3;
+      // return Path3;
       throw new IllegalStateException(
           "No BLine path for selected auto '"
               + selectedAuto
@@ -322,8 +324,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                followUntil(
-                   tunedPath3,true),
+                followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
     autoChooser.addCmd(
@@ -353,56 +354,71 @@ public class Autos {
                     true),
                 AutosCommands.launcherCommand(systems)));
     /*   autoChooser.addCmd(
-        "SOTM TEST TUNEDPATH",
-        () ->
-            Commands.sequence(
-                     orientModules(path4),
-                Commands.waitSeconds(getDelay()),
+    "SOTM TEST TUNEDPATH",
+    () ->
+        Commands.sequence(
+                 orientModules(path4),
+            Commands.waitSeconds(getDelay()),
+            followUntil(
+                TunedPath.getPath(tunedPath4),
+                Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
+                true))); */
+    /*
+                 autoChooser.addCmd(
+    "DoubleNeutralTrench SLOW TUNEDPATH",
+    () ->
+        Commands.sequence(
+           orientModules(path5),
+            Commands.waitSeconds(getDelay()),
+            followUntil(
+                TunedPath.getPath(tunedPath5),
+                Meters.of(TunedPath.getHandOffThreshold(tunedPath5)),
+                true),AutosCommands.launcherCommand(5, systems),
+                orientModules(path6),
                 followUntil(
-                    TunedPath.getPath(tunedPath4),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
-                    true))); */
-                    /*
-                     autoChooser.addCmd(
-        "DoubleNeutralTrench SLOW TUNEDPATH",
-        () ->
-            Commands.sequence(
-               orientModules(path5),
-                Commands.waitSeconds(getDelay()),
-                followUntil(
-                    TunedPath.getPath(tunedPath5),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath5)),
-                    true),AutosCommands.launcherCommand(5, systems),
-                    orientModules(path6),
-                    followUntil(
-                    TunedPath.getPath(tunedPath6),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
-                    false))); */
+                TunedPath.getPath(tunedPath6),
+                Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
+                false))); */
 
-                    autoChooser.addCmd(
+    autoChooser.addCmd(
         "SOTM TEST",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                runWithPath(path4,AutosCommands.SOTM(systems), true,AutosCommands.shouldSOTM)));
+                runWithPath(path4, AutosCommands.SOTM(systems), true, AutosCommands.shouldSOTM)));
 
-                     autoChooser.addCmd(
-        "DoubleNeutralTrench SLOW TRIPLE",
+    autoChooser.addCmd(
+        "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                getFollowPath(path5,  true),
+                getFollowPath(path8, true),
                 AutosCommands.launcherCommand(5, systems),
-                getFollowPath(path6, false),AutosCommands.launcherCommand(5,systems),
-                 getFollowPath(path4, false), AutosCommands.launcherCommand(systems)));
-               autoChooser.addCmd("DoubleNeutralTrench SLOW ",
+                getFollowPath(path7, false),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path9, false),
+                AutosCommands.launcherCommand(systems)));
+    autoChooser.addCmd(
+        "TRIPLE TRENCH",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                getFollowPath(path5,  true),
+                getFollowPath(path8, true),
                 AutosCommands.launcherCommand(5, systems),
-                getFollowPath(path6, false),AutosCommands.launcherCommand(5,systems)));
+                getFollowPath(path7, false),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path10, false),
+                AutosCommands.launcherCommand(systems)));
 
+    autoChooser.addCmd(
+        "DoubleNeutralTrench SLOW ",
+        () ->
+            Commands.sequence(
+                Commands.waitSeconds(getDelay()),
+                getFollowPath(path5, true),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path6, false),
+                AutosCommands.launcherCommand(5, systems)));
 
     autosRegistered = true;
   }
@@ -523,7 +539,6 @@ public class Autos {
    */
   public boolean isMirrored() {
     return autoMirror.getAsBoolean();
-    
   }
 
   /**
@@ -570,7 +585,9 @@ public class Autos {
 
     return pathCommand.raceWith(
         new WaitUntilCommand(
-            () -> pathCommand.getRemainingPathDistanceMeters() < TunedPath.getHandOffThreshold(path)));
+            () ->
+                pathCommand.getRemainingPathDistanceMeters()
+                    < TunedPath.getHandOffThreshold(path)));
   }
 
   /**
@@ -597,7 +614,7 @@ public class Autos {
    *     matches the requested direction
    */
   public Command orientModules(Path selectedPath) {
-    if(Robot.isSimulation()) {
+    if (Robot.isSimulation()) {
       return Commands.none();
     }
 
@@ -608,7 +625,8 @@ public class Autos {
     if (autoMirror.get()) {
       path.mirror();
     }
-    // TODO Raw heading may not be the right thing to use as a module direction for comparision also this might not actually work or be needed IDK
+    // TODO Raw heading may not be the right thing to use as a module direction for comparision also
+    // this might not actually work or be needed IDK
     if (systems.drivebaseSubsystem.getState().RawHeading != path.getInitialModuleDirection()) {
       return Commands.runOnce(
           () ->

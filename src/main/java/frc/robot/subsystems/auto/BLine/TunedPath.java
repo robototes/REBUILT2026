@@ -5,7 +5,8 @@ import frc.robot.lib.BLine.Path;
 /**
  * Extends the BLine Path class with additional autonomous configuration.
  *
- * <p>Stores a BLine path with a handoff threshold that allows the end rotation tolerance to be avoided and save time.
+ * <p>Stores a BLine path with a handoff threshold that allows the end rotation tolerance to be
+ * avoided and save time.
  */
 public class TunedPath extends Path {
 
