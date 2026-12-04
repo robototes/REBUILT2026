@@ -46,6 +46,7 @@
     },
     {
       "type": "translation",
+      "handoff_mode": "progress",
       "x_meters": 7.81408,
       "y_meters": 2.05359,
       "intermediate_handoff_radius_meters": 0.47
