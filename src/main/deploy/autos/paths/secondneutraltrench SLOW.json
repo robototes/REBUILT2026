@@ -16,7 +16,8 @@
       "type": "waypoint",
       "translation_target": {
         "x_meters": 5.13,
-        "y_meters": 0.67
+        "y_meters": 0.67,
+        "intermediate_handoff_radius_meters": 0.2
       },
       "rotation_target": {
         "rotation_radians": 3.14159,

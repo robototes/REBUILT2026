@@ -401,7 +401,7 @@ public class Autos {
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path5,  true),
                 AutosCommands.launcherCommand(5, systems),
-                getFollowPath(path6, false),AutosCommands.launcherCommand(systems)));
+                getFollowPath(path6, false),AutosCommands.launcherCommand(5,systems)));
 
 
     autosRegistered = true;
