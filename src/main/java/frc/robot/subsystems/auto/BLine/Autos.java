@@ -523,6 +523,7 @@ public class Autos {
    */
   public boolean isMirrored() {
     return autoMirror.getAsBoolean();
+    
   }
 
   /**
