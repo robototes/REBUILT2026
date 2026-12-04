@@ -658,7 +658,7 @@ public class VisionSubsystem extends SubsystemBase {
     if (m_showVisionOnField != null) {
       m_showVisionOnField.showPointInTimeVisionEstimate(
           ShowVisionOnField.FieldType.SIMULATION_FIELD,
-          CAMERA_NAMES[cam] + "/",
+          CAMERA_NAMES[cam],
           c.mt2,
           java.util.Optional.of(c.pose));
     }
