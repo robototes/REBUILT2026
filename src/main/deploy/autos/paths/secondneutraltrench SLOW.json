@@ -34,7 +34,7 @@
       "translation_target": {
         "x_meters": 6.543,
         "y_meters": 0.67065,
-        "intermediate_handoff_radius_meters": 0.321,
+        "intermediate_handoff_radius_meters": 0.32,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -48,7 +48,7 @@
         "handoff_mode": "progress",
         "x_meters": 7.48934,
         "y_meters": 1.21892,
-        "intermediate_handoff_radius_meters": 0.447,
+        "intermediate_handoff_radius_meters": 0.383,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -125,7 +125,7 @@
         "handoff_mode": "progress",
         "x_meters": 7.11741,
         "y_meters": 1.36717,
-        "intermediate_handoff_radius_meters": 0.378,
+        "intermediate_handoff_radius_meters": 0.362,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -138,7 +138,7 @@
       "translation_target": {
         "x_meters": 6.31758,
         "y_meters": 0.79037,
-        "intermediate_handoff_radius_meters": 0.274,
+        "intermediate_handoff_radius_meters": 0.27,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -163,43 +163,37 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 2.485,
+        "value": 2.25,
         "start_ordinal": 0,
         "end_ordinal": 0,
         "source": "auto_velocity"
       },
       {
-        "value": 4.97,
+        "value": 4.27,
         "start_ordinal": 1,
-        "end_ordinal": 3,
-        "source": "auto_velocity"
-      },
-      {
-        "value": 4.01,
-        "start_ordinal": 4,
         "end_ordinal": 4,
         "source": "auto_velocity"
       },
       {
-        "value": 3.4,
+        "value": 3.38,
         "start_ordinal": 5,
         "end_ordinal": 5,
         "source": "auto_velocity"
       },
       {
-        "value": 2.45,
+        "value": 3.01,
         "start_ordinal": 6,
         "end_ordinal": 6,
         "source": "auto_velocity"
       },
       {
-        "value": 3.48,
+        "value": 3.34,
         "start_ordinal": 7,
         "end_ordinal": 7,
         "source": "auto_velocity"
       },
       {
-        "value": 4.97,
+        "value": 4.5,
         "start_ordinal": 8,
         "end_ordinal": 8,
         "source": "auto_velocity"

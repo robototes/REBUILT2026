@@ -74,7 +74,7 @@
       "type": "translation",
       "x_meters": 6.87231,
       "y_meters": 1.89907,
-      "intermediate_handoff_radius_meters": 0.185,
+      "intermediate_handoff_radius_meters": 0.16,
       "handoff_radius_source": "auto"
     },
     {

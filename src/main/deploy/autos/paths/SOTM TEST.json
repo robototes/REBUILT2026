@@ -58,7 +58,7 @@
       "type": "translation",
       "x_meters": 7.9201,
       "y_meters": 1.94254,
-      "intermediate_handoff_radius_meters": 0.155,
+      "intermediate_handoff_radius_meters": 0.15,
       "handoff_radius_source": "auto"
     },
     {
@@ -80,7 +80,7 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 2.485,
+        "value": 2.25,
         "start_ordinal": 0,
         "end_ordinal": 0,
         "source": "auto_velocity"
@@ -91,7 +91,7 @@
         "end_ordinal": 1
       },
       {
-        "value": 3.31,
+        "value": 3.33,
         "start_ordinal": 2,
         "end_ordinal": 2,
         "source": "auto_velocity"

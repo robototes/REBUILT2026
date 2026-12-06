@@ -113,7 +113,7 @@
       "translation_target": {
         "x_meters": 6.0,
         "y_meters": 7.24172,
-        "intermediate_handoff_radius_meters": 0.28,
+        "intermediate_handoff_radius_meters": 0.279,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
