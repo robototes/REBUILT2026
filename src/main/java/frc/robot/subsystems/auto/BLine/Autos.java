@@ -206,7 +206,11 @@ public class Autos {
    * <p>Each autonomous name is mapped to its corresponding list of paths. This method only performs
    * initialization once.
    */
+
   public void initializePaths() {
+    if(!autoMirror.get()) {
+   path12.mirror();
+    }
 
     if (pathsInitialized) return;
 

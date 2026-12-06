@@ -137,8 +137,8 @@
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "progress",
-        "x_meters": 7.48552,
-        "y_meters": 0.97545,
+        "x_meters": 7.54519,
+        "y_meters": 1.11323,
         "intermediate_handoff_radius_meters": 0.532
       },
       "rotation_target": {

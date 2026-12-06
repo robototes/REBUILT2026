@@ -4,8 +4,8 @@
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "radius",
-        "x_meters": 4.013,
-        "y_meters": 0.473,
+        "x_meters": 4.0,
+        "y_meters": 0.5,
         "intermediate_handoff_radius_meters": 0.35
       },
       "rotation_target": {
@@ -48,7 +48,7 @@
       "type": "translation",
       "x_meters": 7.62086,
       "y_meters": 1.5344,
-      "intermediate_handoff_radius_meters": 0.146,
+      "intermediate_handoff_radius_meters": 0.144,
       "handoff_radius_source": "auto"
     },
     {

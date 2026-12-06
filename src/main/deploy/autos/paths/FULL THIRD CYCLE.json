@@ -4,8 +4,8 @@
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "radius",
-        "x_meters": 4.013,
-        "y_meters": 0.473,
+        "x_meters": 4.0,
+        "y_meters": 0.5,
         "intermediate_handoff_radius_meters": 0.35
       },
       "rotation_target": {
@@ -67,7 +67,7 @@
         "handoff_mode": "progress",
         "x_meters": 8.12134,
         "y_meters": 3.31004,
-        "intermediate_handoff_radius_meters": 0.291,
+        "intermediate_handoff_radius_meters": 0.296,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -81,7 +81,7 @@
         "handoff_mode": "progress",
         "x_meters": 7.04,
         "y_meters": 0.85748,
-        "intermediate_handoff_radius_meters": 0.485,
+        "intermediate_handoff_radius_meters": 0.478,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
