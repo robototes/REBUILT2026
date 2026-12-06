@@ -428,15 +428,7 @@ public class Autos {
                 AutosCommands.launcherCommand(systems)));
 
 
-    autoChooser.addCmd(
-        "DoubleNeutralTrench SLOW ",
-        () ->
-            Commands.sequence(
-                Commands.waitSeconds(getDelay()),
-                getFollowPath(path5, true),
-                AutosCommands.launcherCommand(5, systems),
-                getFollowPath(path6, false),
-                AutosCommands.launcherCommand(5, systems)));
+
 
     autosRegistered = true;
   }
