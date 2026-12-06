@@ -35,7 +35,7 @@
         "handoff_mode": "progress",
         "x_meters": 6.543,
         "y_meters": 0.67065,
-        "intermediate_handoff_radius_meters": 0.312,
+        "intermediate_handoff_radius_meters": 0.47,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -49,7 +49,7 @@
         "handoff_mode": "progress",
         "x_meters": 7.48934,
         "y_meters": 1.21892,
-        "intermediate_handoff_radius_meters": 0.386,
+        "intermediate_handoff_radius_meters": 0.448,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -87,7 +87,7 @@
       "translation_target": {
         "x_meters": 8.0713,
         "y_meters": 3.59699,
-        "intermediate_handoff_radius_meters": 0.219,
+        "intermediate_handoff_radius_meters": 0.235,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -137,8 +137,8 @@
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "progress",
-        "x_meters": 7.54519,
-        "y_meters": 1.11323,
+        "x_meters": 7.4137,
+        "y_meters": 0.91634,
         "intermediate_handoff_radius_meters": 0.532
       },
       "rotation_target": {
@@ -168,25 +168,25 @@
         "end_ordinal": 0
       },
       {
-        "value": 4.29,
+        "value": 3.37,
         "start_ordinal": 1,
         "end_ordinal": 1,
         "source": "auto_velocity"
       },
       {
-        "value": 3.67,
+        "value": 4.11,
         "start_ordinal": 2,
         "end_ordinal": 2,
         "source": "auto_velocity"
       },
       {
-        "value": 4.07,
+        "value": 4.97,
         "start_ordinal": 3,
         "end_ordinal": 3,
         "source": "auto_velocity"
       },
       {
-        "value": 3.61,
+        "value": 3.09,
         "start_ordinal": 4,
         "end_ordinal": 4,
         "source": "auto_velocity"
@@ -197,7 +197,7 @@
         "end_ordinal": 6
       },
       {
-        "value": 2.79,
+        "value": 2.6,
         "start_ordinal": 7,
         "end_ordinal": 7,
         "source": "auto_velocity"
