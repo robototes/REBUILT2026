@@ -97,6 +97,8 @@ public class Autos {
   private final Path path8 = new Path("FIRST TURBO");
   private final Path path9 = new Path("THIRD CYCLE");
   private final Path path10 = new Path("FULL THIRD CYCLE");
+  private final Path path11 = new Path("second swipe");
+  private final Path path12 = new Path("SUPERTEST");
 
   /** First neutral trench path with a configured handoff threshold. */
   private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
@@ -409,6 +411,18 @@ public class Autos {
                 AutosCommands.launcherCommand(5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
+                 autoChooser.addCmd(
+        "OTHER TRIPLE TRENCH",
+        () ->
+            Commands.sequence(
+                Commands.waitSeconds(getDelay()),
+                getFollowPath(path12, true),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path11, false),
+                AutosCommands.launcherCommand(5, systems),
+                getFollowPath(path10, false),
+                AutosCommands.launcherCommand(systems)));
+
 
     autoChooser.addCmd(
         "DoubleNeutralTrench SLOW ",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "project_id": "workspace-ef147fc8-62f3-4210-a614-183fd2964fb5",
+  "project_id": "workspace-8c2293fd-bb38-4a51-847f-942fab2e90be",
   "display_name": "autos",
   "editor_config": {
     "gui": {
@@ -30,12 +30,12 @@
   },
   "paths": [
     {
-      "path_id": "path-d5090abc-a8e3-4178-a92b-864154916c10",
+      "path_id": "path-d7f64f53-331e-437c-b527-8d63282f6175",
       "display_name": "FIRST SLOW",
       "file_name": "FIRST SLOW.json"
     },
     {
-      "path_id": "path-d415829b-8d47-4a83-8719-567421d5badc",
+      "path_id": "path-9f42ffb7-26e5-410f-8af2-86b97e8ac66f",
       "display_name": "FIRST TURBO",
       "file_name": "FIRST TURBO.json",
       "editor_metadata": {
@@ -93,7 +93,7 @@
       }
     },
     {
-      "path_id": "path-538c3c9b-8c8d-43c0-8798-5fd45be7afeb",
+      "path_id": "path-ea0ba83f-1f8b-491e-a8f3-2260846e879e",
       "display_name": "FULL THIRD CYCLE Copy",
       "file_name": "FULL THIRD CYCLE Copy.json",
       "editor_metadata": {
@@ -109,22 +109,22 @@
       }
     },
     {
-      "path_id": "path-0acb609a-9624-4984-8e0f-afb009f8ca81",
+      "path_id": "path-9aa5dc70-7ac3-4a48-8ee9-93adc78a94ac",
       "display_name": "FULL THIRD CYCLE",
       "file_name": "FULL THIRD CYCLE.json"
     },
     {
-      "path_id": "path-9cab305c-328d-441f-92b2-e69777b3ba98",
+      "path_id": "path-4a075f59-e9b0-4713-9c2f-2534e6a7c067",
       "display_name": "FirstNeutralTrench",
       "file_name": "FirstNeutralTrench.json"
     },
     {
-      "path_id": "path-40e22285-b612-4400-ab63-51cd65d42181",
+      "path_id": "path-826ba1d8-b255-4f3b-be42-4892bacb03dd",
       "display_name": "New Path",
       "file_name": "New Path.json"
     },
     {
-      "path_id": "path-677ccb5c-a04f-4671-b6c6-a4012d26531e",
+      "path_id": "path-0cf52dcd-c442-466f-b551-4c47b88ab044",
       "display_name": "SOTM TEST",
       "file_name": "SOTM TEST.json",
       "editor_metadata": {
@@ -147,21 +147,17 @@
       }
     },
     {
-      "path_id": "path-680a22a1-f234-407e-b7d8-d63f975a069a",
-      "display_name": "SUPERTEST",
-      "file_name": "SUPERTEST.json",
-      "editor_metadata": {
-        "preview": {
-          "start_pose": {
-            "x_meters": 8.507284880449415,
-            "y_meters": 4.9900291223863125,
-            "rotation_radians": 0
-          }
-        }
-      }
+      "path_id": "path-89535939-f0c5-43d2-b4b0-317edc24f022",
+      "display_name": "SUPERTEST Copy",
+      "file_name": "SUPERTEST Copy.json"
     },
     {
-      "path_id": "path-11fb176a-8a96-4681-904c-ffd6ee266976",
+      "path_id": "path-a944d49b-03dd-4333-afe5-0570dae87893",
+      "display_name": "SUPERTEST",
+      "file_name": "SUPERTEST.json"
+    },
+    {
+      "path_id": "path-67fe27a3-0a1f-453a-a66e-1a6b7eb34fe0",
       "display_name": "SecondNeutralTrench",
       "file_name": "SecondNeutralTrench.json",
       "editor_metadata": {
@@ -198,17 +194,17 @@
       }
     },
     {
-      "path_id": "path-c0998fb5-b3bf-4d7d-afed-f80b6053094c",
+      "path_id": "path-873ca56f-cb86-48e1-83a3-776938da7855",
       "display_name": "THIRD CYCLE",
       "file_name": "THIRD CYCLE.json"
     },
     {
-      "path_id": "path-51ed1f74-8fc9-4628-8592-ab242b2da1ac",
+      "path_id": "path-ccc98f5c-a408-4018-a27b-e323afaded6b",
       "display_name": "default",
       "file_name": "default.json"
     },
     {
-      "path_id": "path-b0068ff6-7c2a-4ef4-b1ea-48907ec518bd",
+      "path_id": "path-f3ec07c5-832b-4a52-af2e-bbb182a2a31b",
       "display_name": "secondneutraltrench SLOW",
       "file_name": "secondneutraltrench SLOW.json",
       "editor_metadata": {
@@ -218,34 +214,97 @@
             "value": 2.485,
             "start_ordinal": 1,
             "end_ordinal": 1,
-            "source": "auto_velocity"
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
           },
           {
             "key": "max_velocity_meters_per_sec",
-            "value": 2.66,
+            "value": 4.97,
+            "start_ordinal": 2,
+            "end_ordinal": 4,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 4.01,
             "start_ordinal": 5,
-            "end_ordinal": 6,
-            "source": "auto_velocity"
+            "end_ordinal": 5,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
           },
           {
             "key": "max_velocity_meters_per_sec",
-            "value": 3.58,
+            "value": 3.4,
+            "start_ordinal": 6,
+            "end_ordinal": 6,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 2.45,
             "start_ordinal": 7,
             "end_ordinal": 7,
-            "source": "auto_velocity"
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
           },
           {
             "key": "max_velocity_meters_per_sec",
-            "value": 2.47,
+            "value": 3.48,
             "start_ordinal": 8,
             "end_ordinal": 8,
-            "source": "auto_velocity"
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 4.97,
+            "start_ordinal": 9,
+            "end_ordinal": 9,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.992022697140026,\"yMeters\":3.2248129448863123,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.33327,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.369282838678084,\"yMeters\":3.8750569814340228,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0.41,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.182492676663261,\"yMeters\":3.3989802886433687,\"handoffRadiusMeters\":0.32,\"rotationRadians\":0.9773843811168246,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.3321934694499635,\"yMeters\":2.2003134455157154,\"handoffRadiusMeters\":1.087,\"rotationRadians\":1.1868238913561442,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.11741,\"yMeters\":1.36717,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-1.86296,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.31758,\"yMeters\":0.79037,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.54818,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.13,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.9,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.65,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
           }
         ]
       }
     },
     {
-      "path_id": "path-ff1dd0ec-20a1-4a90-afaa-d67cad70b992",
+      "path_id": "path-83dd6c47-9b80-4713-8b39-22a1071a29ac",
       "display_name": "secondneutraltrench TURBO",
       "file_name": "secondneutraltrench TURBO.json",
       "editor_metadata": {
@@ -289,9 +348,78 @@
       }
     },
     {
-      "path_id": "path-c375bc91-84c9-4f56-8a62-f4bd73bd3233",
-      "display_name": "SUPERTEST Copy",
-      "file_name": "SUPERTEST Copy.json"
+      "path_id": "path-840f902e-da63-449e-8930-4f07c1214694",
+      "display_name": "second swipe",
+      "file_name": "second swipe.json",
+      "editor_metadata": {
+        "ranged_constraints": [
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 4.29,
+            "start_ordinal": 2,
+            "end_ordinal": 2,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"progress\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.02788015641229,\"yMeters\":2.822128169770875,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.250583183753417,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.071304996909433,\"yMeters\":3.596988402791106,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-0.9762431772454712,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.17086011588918,\"yMeters\":4.184249055013491,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.037746302433786,\"yMeters\":3.228408282505984,\"handoffRadiusMeters\":0.54,\"rotationRadians\":1.0170636735782677,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.445287258611249,\"yMeters\":2.125979376114862,\"handoffRadiusMeters\":0.29,\"rotationRadians\":2.007128639793479,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.485524868827334,\"yMeters\":0.9754512262068742,\"handoffRadiusMeters\":0.532,\"rotationRadians\":-2.4243197181148846,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":1,\"endOrdinal\":1},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.3,\"startOrdinal\":6,\"endOrdinal\":7},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.6,\"startOrdinal\":9,\"endOrdinal\":9},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.1,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 3.67,
+            "start_ordinal": 3,
+            "end_ordinal": 3,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"progress\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.02788015641229,\"yMeters\":2.822128169770875,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.250583183753417,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.071304996909433,\"yMeters\":3.596988402791106,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-0.9762431772454712,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.17086011588918,\"yMeters\":4.184249055013491,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.037746302433786,\"yMeters\":3.228408282505984,\"handoffRadiusMeters\":0.54,\"rotationRadians\":1.0170636735782677,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.445287258611249,\"yMeters\":2.125979376114862,\"handoffRadiusMeters\":0.29,\"rotationRadians\":2.007128639793479,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.485524868827334,\"yMeters\":0.9754512262068742,\"handoffRadiusMeters\":0.532,\"rotationRadians\":-2.4243197181148846,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":1,\"endOrdinal\":1},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.3,\"startOrdinal\":6,\"endOrdinal\":7},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.6,\"startOrdinal\":9,\"endOrdinal\":9},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.1,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 4.07,
+            "start_ordinal": 4,
+            "end_ordinal": 4,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"progress\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.02788015641229,\"yMeters\":2.822128169770875,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.250583183753417,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.071304996909433,\"yMeters\":3.596988402791106,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-0.9762431772454712,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.17086011588918,\"yMeters\":4.184249055013491,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.037746302433786,\"yMeters\":3.228408282505984,\"handoffRadiusMeters\":0.54,\"rotationRadians\":1.0170636735782677,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.445287258611249,\"yMeters\":2.125979376114862,\"handoffRadiusMeters\":0.29,\"rotationRadians\":2.007128639793479,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.485524868827334,\"yMeters\":0.9754512262068742,\"handoffRadiusMeters\":0.532,\"rotationRadians\":-2.4243197181148846,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":1,\"endOrdinal\":1},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.3,\"startOrdinal\":6,\"endOrdinal\":7},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.6,\"startOrdinal\":9,\"endOrdinal\":9},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.1,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 3.61,
+            "start_ordinal": 5,
+            "end_ordinal": 5,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"progress\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.02788015641229,\"yMeters\":2.822128169770875,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.250583183753417,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.071304996909433,\"yMeters\":3.596988402791106,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-0.9762431772454712,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.17086011588918,\"yMeters\":4.184249055013491,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.037746302433786,\"yMeters\":3.228408282505984,\"handoffRadiusMeters\":0.54,\"rotationRadians\":1.0170636735782677,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.445287258611249,\"yMeters\":2.125979376114862,\"handoffRadiusMeters\":0.29,\"rotationRadians\":2.007128639793479,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.485524868827334,\"yMeters\":0.9754512262068742,\"handoffRadiusMeters\":0.532,\"rotationRadians\":-2.4243197181148846,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":1,\"endOrdinal\":1},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.3,\"startOrdinal\":6,\"endOrdinal\":7},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.6,\"startOrdinal\":9,\"endOrdinal\":9},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.1,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          },
+          {
+            "key": "max_velocity_meters_per_sec",
+            "value": 2.79,
+            "start_ordinal": 8,
+            "end_ordinal": 8,
+            "source": "auto_velocity",
+            "auto_velocity": {
+              "velocity_safety_factor": 1,
+              "acceleration_safety_factor": 1,
+              "merge_tolerance_meters_per_sec": 0.3,
+              "input_signature": "{\"solverVersion\":17,\"driveType\":\"swerve\",\"preview\":null,\"tankDirection\":null,\"handoffModes\":[\"radius\",\"radius\",\"radius\",\"progress\",\"progress\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"radius\",\"progress\",\"radius\"],\"pathElements\":[{\"type\":\"waypoint\",\"xMeters\":4.01,\"yMeters\":0.67,\"handoffRadiusMeters\":0.45,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":5.13,\"yMeters\":0.67,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true},{\"type\":\"event_trigger\",\"tRatio\":0.5},{\"type\":\"waypoint\",\"xMeters\":6.543,\"yMeters\":0.67065,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":3.31613,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.48934,\"yMeters\":1.21892,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-2.04415,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.77709,\"yMeters\":2.06885,\"handoffRadiusMeters\":0.12,\"rotationRadians\":-1.52956,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.02788015641229,\"yMeters\":2.822128169770875,\"handoffRadiusMeters\":0.27,\"rotationRadians\":-1.250583183753417,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":8.071304996909433,\"yMeters\":3.596988402791106,\"handoffRadiusMeters\":\"auto\",\"rotationRadians\":-0.9762431772454712,\"profiledRotation\":true},{\"type\":\"translation\",\"xMeters\":7.17086011588918,\"yMeters\":4.184249055013491,\"handoffRadiusMeters\":0.263},{\"type\":\"rotation\",\"rotationRadians\":0.10471975511965978,\"tRatio\":0,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.037746302433786,\"yMeters\":3.228408282505984,\"handoffRadiusMeters\":0.54,\"rotationRadians\":1.0170636735782677,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":6.445287258611249,\"yMeters\":2.125979376114862,\"handoffRadiusMeters\":0.29,\"rotationRadians\":2.007128639793479,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":7.485524868827334,\"yMeters\":0.9754512262068742,\"handoffRadiusMeters\":0.532,\"rotationRadians\":-2.4243197181148846,\"profiledRotation\":true},{\"type\":\"waypoint\",\"xMeters\":4,\"yMeters\":0.5,\"handoffRadiusMeters\":0.2,\"rotationRadians\":3.14159,\"profiledRotation\":true}],\"scalarConstraints\":{\"minVelocityMps\":null,\"minVelocityDegPerSec\":null,\"endTranslationTolerance\":null,\"endRotationTolerance\":null,\"maxVelocityMps\":null,\"maxAccelerationMps2\":null,\"maxVelocityDegPerSec\":null,\"maxAccelerationDegPerSec\":null},\"rangedConstraints\":[{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":1,\"endOrdinal\":1},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.3,\"startOrdinal\":6,\"endOrdinal\":7},{\"key\":\"max_velocity_meters_per_sec\",\"value\":2.6,\"startOrdinal\":9,\"endOrdinal\":9},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4,\"startOrdinal\":10,\"endOrdinal\":10},{\"key\":\"max_velocity_meters_per_sec\",\"value\":3.1,\"startOrdinal\":11,\"endOrdinal\":11},{\"key\":\"max_velocity_meters_per_sec\",\"value\":4.97,\"startOrdinal\":12,\"endOrdinal\":12}],\"config\":{\"endTranslationTolerance\":0.03,\"endRotationTolerance\":2,\"maxVelocityMps\":4.97,\"maxAccelerationMps2\":19,\"handoffRadiusMeters\":0.2,\"maxVelocityDegPerSec\":720,\"maxAccelerationDegPerSec\":1500,\"autoVelocityVelocitySafetyFactor\":1,\"autoVelocityAccelerationSafetyFactor\":1},\"options\":{\"velocitySafetyFactor\":1,\"accelerationSafetyFactor\":1,\"sampleStepMeters\":null,\"mergeToleranceMps\":0.3,\"includeGeneratedRadiiInCacheKey\":false}}"
+            }
+          }
+        ]
+      }
     }
   ],
   "path_groups": [],
