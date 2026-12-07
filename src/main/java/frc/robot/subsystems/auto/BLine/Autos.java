@@ -208,14 +208,14 @@ public class Autos {
 
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
-    pathsMap.put("FIRST SLOW", List.of(path5));
-    pathsMap.put("DoubleNeutralTrench SLOW", List.of(path5, path6));
+    pathsMap.put("TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)", List.of(path8, path7,path9));
+     pathsMap.put("TRIPLE TRENCH", List.of(path8,path7,path10));
+    pathsMap.put("OTHER TRIPLE TRENCH", List.of(path12, path11,path10));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
     pathsInitialized = true;
   }
-
   /**
    * Returns the collection of initialized BLine paths.
    *
@@ -348,7 +348,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                getFollowPath(path5, true),
+                getFollowPath(path8, true),
                 AutosCommands.launcherCommand(5, systems),
                 getFollowPath(path7, false),
                 AutosCommands.launcherCommand(5, systems),
