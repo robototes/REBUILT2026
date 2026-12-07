@@ -323,7 +323,7 @@ public class Autos {
                 followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
-   
+
 
     autoChooser.addCmd(
         "SOTM TEST",
@@ -348,7 +348,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                getFollowPath(path8, true),
+                getFollowPath(path5, true),
                 AutosCommands.launcherCommand(5, systems),
                 getFollowPath(path7, false),
                 AutosCommands.launcherCommand(5, systems),
