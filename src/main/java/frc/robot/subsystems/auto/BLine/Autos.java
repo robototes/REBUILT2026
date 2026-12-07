@@ -81,15 +81,10 @@ public class Autos {
 
   // ============= BLINE PATHS(SEASON SPECIFIC)=============
 
-  /** First neutral trench path. */
-  private final Path Path1 = new Path("FirstNeutralTrench");
 
-  /** Second neutral trench path. */
-  private final Path Path2 = new Path("SecondNeutralTrench");
 
   /** Default autonomous path. */
   private final Path Path3 = new Path("default");
-
   private final Path path4 = new Path("SOTM TEST");
   private final Path path5 = new Path("FIRST SLOW");
   private final Path path6 = new Path("secondneutraltrench SLOW");
@@ -100,11 +95,7 @@ public class Autos {
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
 
-  /** First neutral trench path with a configured handoff threshold. */
-  private final TunedPath tunedPath1 = TunedPath.of("FirstNeutralTrench", 0.15);
 
-  /** Second neutral trench path with a configured handoff threshold. */
-  private final TunedPath tunedPath2 = TunedPath.of("SecondNeutralTrench", 0.15);
 
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
@@ -214,8 +205,7 @@ public class Autos {
 
     if (pathsInitialized) return;
 
-    pathsMap.put("SingleNeutralTrench", List.of(Path1));
-    pathsMap.put("DoubleNeutralTrench", List.of(Path1, Path2));
+
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
     pathsMap.put("FIRST SLOW", List.of(path5));
@@ -333,58 +323,7 @@ public class Autos {
                 followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
-    autoChooser.addCmd(
-        "SingleNeutralTrench",
-        () ->
-            Commands.sequence(
-                Commands.waitSeconds(getDelay()),
-                followUntil(
-                    TunedPath.getPath(tunedPath1),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath1)),
-                    true),
-                AutosCommands.launcherCommand(systems)));
-
-    autoChooser.addCmd(
-        "DoubleNeutralTrench",
-        () ->
-            Commands.sequence(
-                Commands.waitSeconds(getDelay()),
-                followUntil(
-                    TunedPath.getPath(tunedPath1),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath1)),
-                    true),
-                AutosCommands.launcherCommand(5, systems),
-                followUntil(
-                    TunedPath.getPath(tunedPath2),
-                    Meters.of(TunedPath.getHandOffThreshold(tunedPath2)),
-                    true),
-                AutosCommands.launcherCommand(systems)));
-    /*   autoChooser.addCmd(
-    "SOTM TEST TUNEDPATH",
-    () ->
-        Commands.sequence(
-                 orientModules(path4),
-            Commands.waitSeconds(getDelay()),
-            followUntil(
-                TunedPath.getPath(tunedPath4),
-                Meters.of(TunedPath.getHandOffThreshold(tunedPath4)),
-                true))); */
-    /*
-                 autoChooser.addCmd(
-    "DoubleNeutralTrench SLOW TUNEDPATH",
-    () ->
-        Commands.sequence(
-           orientModules(path5),
-            Commands.waitSeconds(getDelay()),
-            followUntil(
-                TunedPath.getPath(tunedPath5),
-                Meters.of(TunedPath.getHandOffThreshold(tunedPath5)),
-                true),AutosCommands.launcherCommand(5, systems),
-                orientModules(path6),
-                followUntil(
-                TunedPath.getPath(tunedPath6),
-                Meters.of(TunedPath.getHandOffThreshold(tunedPath6)),
-                false))); */
+   
 
     autoChooser.addCmd(
         "SOTM TEST",
