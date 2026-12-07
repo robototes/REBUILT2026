@@ -1,7 +1,5 @@
 package frc.robot.subsystems.auto.BLine;
 
-import static edu.wpi.first.units.Units.Meters;
-
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
 import edu.wpi.first.math.controller.PIDController;
@@ -81,10 +79,9 @@ public class Autos {
 
   // ============= BLINE PATHS(SEASON SPECIFIC)=============
 
-
-
   /** Default autonomous path. */
   private final Path Path3 = new Path("default");
+
   private final Path path4 = new Path("SOTM TEST");
   private final Path path5 = new Path("FIRST SLOW");
   private final Path path6 = new Path("secondneutraltrench SLOW");
@@ -94,8 +91,6 @@ public class Autos {
   private final Path path10 = new Path("FULL THIRD CYCLE");
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
-
-
 
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
@@ -197,25 +192,24 @@ public class Autos {
    * <p>Each autonomous name is mapped to its corresponding list of paths. This method only performs
    * initialization once.
    */
-
   public void initializePaths() {
-    if(!autoMirror.get()) {
-   path12.mirror();
+    if (!autoMirror.get()) {
+      path12.mirror();
     }
 
     if (pathsInitialized) return;
 
-
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
-    pathsMap.put("TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)", List.of(path8, path7,path9));
-     pathsMap.put("TRIPLE TRENCH", List.of(path8,path7,path10));
-    pathsMap.put("OTHER TRIPLE TRENCH", List.of(path12, path11,path10));
+    pathsMap.put("TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)", List.of(path8, path7, path9));
+    pathsMap.put("TRIPLE TRENCH", List.of(path8, path7, path10));
+    pathsMap.put("OTHER TRIPLE TRENCH", List.of(path12, path11, path10));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
     pathsInitialized = true;
   }
+
   /**
    * Returns the collection of initialized BLine paths.
    *
@@ -323,8 +317,6 @@ public class Autos {
                 followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
-
-
     autoChooser.addCmd(
         "SOTM TEST",
         () ->
@@ -354,7 +346,7 @@ public class Autos {
                 AutosCommands.launcherCommand(5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
-                 autoChooser.addCmd(
+    autoChooser.addCmd(
         "OTHER TRIPLE TRENCH",
         () ->
             Commands.sequence(
@@ -365,9 +357,6 @@ public class Autos {
                 AutosCommands.launcherCommand(5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
-
-
-
 
     autosRegistered = true;
   }
