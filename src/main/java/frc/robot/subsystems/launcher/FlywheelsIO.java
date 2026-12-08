@@ -6,16 +6,14 @@ public interface FlywheelsIO {
   @AutoLog
   public static class FlywheelIOInputs {
 
-  double flywheelOneRPS;
-  double flywheelOneStatorCurrent;
-  double flywheelOneSupplyCurrent;
-  double flywheelTwoRPS;
-  double flywheelTwoStatorCurrent;
-  double flywheelTwoSupplyCurrent;
-  boolean isConnected;
-
+    double flywheelOneRPS;
+    double flywheelOneStatorCurrent;
+    double flywheelOneSupplyCurrent;
+    double flywheelTwoRPS;
+    double flywheelTwoStatorCurrent;
+    double flywheelTwoSupplyCurrent;
+    boolean isConnected;
   }
 
   public default void updateInputs(FlywheelIOInputs inputs) {}
-
 }
