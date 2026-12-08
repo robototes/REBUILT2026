@@ -324,7 +324,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-               Commands.parallel(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
+               getFollowPath(path4, true)));
                   autoChooser.addCmd(
         "Single Sweep SOTM TEST",
         () ->
@@ -334,7 +334,7 @@ public class Autos {
 
                 getFollowPath(path12, true),
                 AutosCommands.launcherCommand(4,systems),
-              Commands.parallel(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
+  getFollowPath(path4, false)));
 
     autoChooser.addCmd(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",

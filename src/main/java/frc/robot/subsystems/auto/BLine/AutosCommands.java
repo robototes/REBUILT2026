@@ -172,7 +172,7 @@ public class AutosCommands {
    */
   public static Command SOTM(Subsystems s) {
 
-    return Commands.run(() -> launcherCommand(s), s.launcherSubsystem)
+    return launcherCommand(s)
         .onlyWhile(() -> shouldSOTM.get());
   }
 }
