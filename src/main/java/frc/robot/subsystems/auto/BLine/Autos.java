@@ -160,7 +160,7 @@ public class Autos {
             s.launcherSubsystem.launcherAimCommand(),
             Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
                 .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))).until(() -> !AutosCommands.shouldSOTM.get()));
-    FollowPath.registerEventTrigger("SOTMOff",systems.launcherSubsystem.rawStowCommand());
+    FollowPath.registerEventTrigger("SOTMOff",() ->  AutosCommands.shouldSOTM.set(false));
 
   }
 
