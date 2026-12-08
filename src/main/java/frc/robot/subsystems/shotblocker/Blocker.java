@@ -143,9 +143,7 @@ public class Blocker extends SubsystemBase {
   // update simulation
   public void periodic() {
     io.updateInputs(inputs);
-    Logger.processInputs("Shotblocker", inputs);
-    Logger.recordOutput("Blocker/blockerCurrentPosition", getBlockerPosition());
-    Logger.recordOutput("Blocker/blockerTargetPosition", getBlockerTargetPosition());
+    Logger.processInputs("Blocker", inputs);
   }
 
   public boolean isAtTarget(double pose) {
