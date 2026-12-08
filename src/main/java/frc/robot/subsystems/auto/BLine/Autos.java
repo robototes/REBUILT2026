@@ -201,11 +201,11 @@ public class Autos {
 
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
-        pathsMap.put("PASSING TEST", List.of(path4));
+    pathsMap.put("PASSING TEST", List.of(path4));
     pathsMap.put("TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)", List.of(path8, path7, path9));
     pathsMap.put("TRIPLE TRENCH", List.of(path8, path7, path10));
     pathsMap.put("OTHER TRIPLE TRENCH", List.of(path12, path11, path10));
-    pathsMap.put("Single Sweep SOTM TEST",List.of(path12,path4));
+    pathsMap.put("Single Sweep SOTM TEST", List.of(path12, path4));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
@@ -324,17 +324,15 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-               getFollowPath(path4, true)));
-                  autoChooser.addCmd(
+                Commands.deadline(getFollowPath(path4, true), AutosCommands.SOTM(systems))));
+    autoChooser.addCmd(
         "Single Sweep SOTM TEST",
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-
-
                 getFollowPath(path12, true),
-                AutosCommands.launcherCommand(4,systems),
-  getFollowPath(path4, false)));
+                AutosCommands.launcherCommand(4, systems),
+                Commands.deadline(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
 
     autoChooser.addCmd(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
