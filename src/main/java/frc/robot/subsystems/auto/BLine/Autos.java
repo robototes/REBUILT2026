@@ -16,6 +16,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
+import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.lib.BLine.BLineCommands;
@@ -152,10 +153,15 @@ public class Autos {
     systems = s;
 
     initializePaths();
+
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
-    FollowPath.registerEventTrigger("shoot", AutosCommands.launcherCommand(4, s));
-    FollowPath.registerEventTrigger("SOTMOn", () -> AutosCommands.shouldSOTM.set(true));
-    FollowPath.registerEventTrigger("SOTMOff", () -> AutosCommands.shouldSOTM.set(false));
+    FollowPath.registerEventTrigger("SOTMOn", Commands.parallel(
+            Commands.runOnce(() -> s.flywheels.resetFuelCheck()),
+            s.launcherSubsystem.launcherAimCommand(),
+            Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
+                .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))).until(() -> !AutosCommands.shouldSOTM.get()));
+    FollowPath.registerEventTrigger("SOTMOff",systems.launcherSubsystem.rawStowCommand());
+
   }
 
   /**
@@ -324,7 +330,7 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                Commands.deadline(getFollowPath(path4, true), AutosCommands.SOTM(systems))));
+                getFollowPath(path4, true)));
     autoChooser.addCmd(
         "Single Sweep SOTM TEST",
         () ->
@@ -332,7 +338,7 @@ public class Autos {
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
                 AutosCommands.launcherCommand(4, systems),
-                Commands.deadline(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
+               getFollowPath(path4, false)));
 
     autoChooser.addCmd(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",

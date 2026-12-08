@@ -8,6 +8,7 @@ import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.subsystems.intake.IntakeSubsystem.IntakeMode;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Contains reusable commands for controlling robot mechanisms during autonomous.
@@ -32,7 +33,7 @@ public class AutosCommands {
    * <p>This flag allows autonomous path event markers to enable or disable launcher operation
    * without directly scheduling the launcher command.
    */
-  public static AtomicBoolean shouldSOTM = new AtomicBoolean(false);
+  public static AtomicBoolean shouldSOTM = new AtomicBoolean(true);
 
   /**
    * Creates a one-time command that switches the intake into INTAKE mode.
@@ -77,6 +78,23 @@ public class AutosCommands {
         .andThen(s.launcherSubsystem.rawStowCommand())
         .withName("Auto Launcher Command");
   }
+    public static Command launcherCommand(double timeout, Subsystems s, Supplier<AtomicBoolean> check) {
+
+    if (s == null || Robot.isSimulation()) {
+
+      return Commands.none();
+    }
+
+    return Commands.parallel(
+            Commands.runOnce(() -> s.flywheels.resetFuelCheck()),
+            s.launcherSubsystem.launcherAimCommand(),
+            Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
+                .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed())))
+        .withTimeout(timeout)
+        .andThen(s.launcherSubsystem.rawStowCommand())
+        .withName("Auto Launcher Command");
+  }
+
 
   /**
    * Creates an autonomous launcher command without a timeout.
@@ -170,8 +188,5 @@ public class AutosCommands {
    * @param s Robot subsystems required for launcher operation.
    * @return Command that manages launcher operation based on the SOTM flag.
    */
-  public static Command SOTM(Subsystems s) {
 
-    return launcherCommand(s).onlyWhile(() -> shouldSOTM.get());
-  }
 }
