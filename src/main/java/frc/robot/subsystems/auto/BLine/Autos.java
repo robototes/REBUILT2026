@@ -153,7 +153,7 @@ public class Autos {
 
     initializePaths();
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
-    FollowPath.registerEventTrigger("shoot", AutosCommands.launcherCommand(5, s));
+    FollowPath.registerEventTrigger("shoot", AutosCommands.launcherCommand(4, s));
     FollowPath.registerEventTrigger("SOTMOn", () -> AutosCommands.shouldSOTM.set(true));
     FollowPath.registerEventTrigger("SOTMOff", () -> AutosCommands.shouldSOTM.set(false));
   }
@@ -201,9 +201,11 @@ public class Autos {
 
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
+        pathsMap.put("PASSING TEST", List.of(path4));
     pathsMap.put("TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)", List.of(path8, path7, path9));
     pathsMap.put("TRIPLE TRENCH", List.of(path8, path7, path10));
     pathsMap.put("OTHER TRIPLE TRENCH", List.of(path12, path11, path10));
+    pathsMap.put("Single Sweep SOTM TEST",List.of(path12,path4));
 
     pathsMap.values().forEach(pathList -> pathList.forEach(p -> paths.add(p)));
 
@@ -322,7 +324,17 @@ public class Autos {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                runWithPath(path4, AutosCommands.SOTM(systems), true, AutosCommands.shouldSOTM)));
+               Commands.parallel(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
+                  autoChooser.addCmd(
+        "Single Sweep SOTM TEST",
+        () ->
+            Commands.sequence(
+                Commands.waitSeconds(getDelay()),
+
+
+                getFollowPath(path12, true),
+                AutosCommands.launcherCommand(4,systems),
+              Commands.parallel(getFollowPath(path4, false), AutosCommands.SOTM(systems))));
 
     autoChooser.addCmd(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
@@ -330,9 +342,9 @@ public class Autos {
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path8, true),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path7, false),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path9, false),
                 AutosCommands.launcherCommand(systems)));
     autoChooser.addCmd(
@@ -341,9 +353,9 @@ public class Autos {
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path8, true),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path7, false),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
     autoChooser.addCmd(
@@ -352,9 +364,9 @@ public class Autos {
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path11, false),
-                AutosCommands.launcherCommand(5, systems),
+                AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
 

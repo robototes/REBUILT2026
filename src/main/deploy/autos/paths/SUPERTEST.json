@@ -120,8 +120,8 @@
       "type": "waypoint",
       "translation_target": {
         "x_meters": 6.0,
-        "y_meters": 7.34,
-        "intermediate_handoff_radius_meters": 0.84
+        "y_meters": 7.39,
+        "intermediate_handoff_radius_meters": 0.64
       },
       "rotation_target": {
         "rotation_radians": -3.05433,
@@ -143,7 +143,6 @@
   ],
   "tank_drive_direction": "forward",
   "constraints": {
-    "end_translation_tolerance_meters": 0.3,
     "max_velocity_meters_per_sec": [
       {
         "value": 6.0,
@@ -156,29 +155,29 @@
         "end_ordinal": 6
       },
       {
-        "value": 3.9,
+        "value": 4.25,
         "start_ordinal": 7,
         "end_ordinal": 7
       },
       {
-        "value": 3.25,
+        "value": 3.3,
         "start_ordinal": 8,
         "end_ordinal": 8
       },
       {
-        "value": 3.61,
+        "value": 3.75,
         "start_ordinal": 9,
         "end_ordinal": 9
       },
       {
-        "value": 4.97,
+        "value": 5.05,
         "start_ordinal": 10,
         "end_ordinal": 10
       }
     ],
     "max_acceleration_meters_per_sec2": [
       {
-        "value": 15.3,
+        "value": 18.0,
         "start_ordinal": 9,
         "end_ordinal": 9
       },

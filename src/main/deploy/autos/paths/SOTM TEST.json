@@ -5,7 +5,7 @@
       "translation_target": {
         "handoff_mode": "radius",
         "x_meters": 4.013,
-        "y_meters": 0.473,
+        "y_meters": 0.67,
         "intermediate_handoff_radius_meters": 0.35
       },
       "rotation_target": {
@@ -32,6 +32,11 @@
       "lib_key": "intake"
     },
     {
+      "type": "event_trigger",
+      "t_ratio": 0.84,
+      "lib_key": "SOTMOn"
+    },
+    {
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "progress",
@@ -45,9 +50,11 @@
       }
     },
     {
-      "type": "event_trigger",
-      "t_ratio": 0.3,
-      "lib_key": "SOTMOn"
+      "type": "translation",
+      "x_meters": 7.9201,
+      "y_meters": 1.94254,
+      "intermediate_handoff_radius_meters": 0.117,
+      "handoff_radius_source": "auto"
     },
     {
       "type": "event_trigger",
@@ -55,18 +62,11 @@
       "lib_key": "SOTMOff"
     },
     {
-      "type": "translation",
-      "x_meters": 7.9201,
-      "y_meters": 1.94254,
-      "intermediate_handoff_radius_meters": 0.155,
-      "handoff_radius_source": "auto"
-    },
-    {
       "type": "waypoint",
       "translation_target": {
         "handoff_mode": "progress",
-        "x_meters": 8.13681,
-        "y_meters": 3.09186,
+        "x_meters": 8.15202,
+        "y_meters": 3.626,
         "intermediate_handoff_radius_meters": 0.266,
         "handoff_radius_source": "auto"
       },
@@ -80,7 +80,7 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 2.485,
+        "value": 2.525,
         "start_ordinal": 0,
         "end_ordinal": 0,
         "source": "auto_velocity"
@@ -91,18 +91,17 @@
         "end_ordinal": 1
       },
       {
-        "value": 3.31,
+        "value": 2.9,
         "start_ordinal": 2,
-        "end_ordinal": 2,
-        "source": "auto_velocity"
+        "end_ordinal": 2
       },
       {
-        "value": 2.2,
+        "value": 1.3,
         "start_ordinal": 3,
         "end_ordinal": 3
       },
       {
-        "value": 2.1,
+        "value": 1.5,
         "start_ordinal": 4,
         "end_ordinal": 4
       }
