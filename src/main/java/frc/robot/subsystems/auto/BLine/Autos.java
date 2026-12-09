@@ -155,12 +155,13 @@ public class Autos {
     initializePaths();
 
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
+    //Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative behaviour maybe?
     FollowPath.registerEventTrigger("SOTMOn", Commands.parallel(
             Commands.runOnce(() -> s.flywheels.resetFuelCheck()),
             s.launcherSubsystem.launcherAimCommand(),
             Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
-                .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))).until(() -> !AutosCommands.shouldSOTM.get()));
-    FollowPath.registerEventTrigger("SOTMOff",() ->  AutosCommands.shouldSOTM.set(false));
+                .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))));
+    FollowPath.registerEventTrigger("SOTMOff",() -> s.launcherSubsystem.rawStowCommand());
 
   }
 
@@ -348,7 +349,7 @@ public class Autos {
                 getFollowPath(path8, true),
                 AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path7, false),
-                AutosCommands.launcherCommand(4, systems),
+                AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path9, false),
                 AutosCommands.launcherCommand(systems)));
     autoChooser.addCmd(
@@ -359,7 +360,7 @@ public class Autos {
                 getFollowPath(path8, true),
                 AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path7, false),
-                AutosCommands.launcherCommand(4, systems),
+                AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
     autoChooser.addCmd(
@@ -370,7 +371,7 @@ public class Autos {
                 getFollowPath(path12, true),
                 AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path11, false),
-                AutosCommands.launcherCommand(4, systems),
+                AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
 
@@ -600,7 +601,7 @@ public class Autos {
    * command ends or is interrupted.
    *
    * <p>The path's event markers must activate the "SOTMOn" and "SOTMOff" triggers for the launcher
-   * behavior to run as intended.
+   * behavior to run as intended.(BEST FOR WHEN YOU SPECIFICALLY NEED TO END SOTM AT THE END OF A PATH)
    *
    * @param path the path to follow
    * @param command the command to run parallel with the path
