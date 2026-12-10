@@ -2,9 +2,12 @@ import frc.robot.lib.BLine.Path;
 import frc.robot.subsystems.auto.BLine.Autos;
 import frc.robot.util.UnitTestHelpers;
 import java.io.File;
+import java.nio.file.FileSystem;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+
+import edu.wpi.first.wpilibj.Filesystem;
 
 public class AutoFilePathsTest {
 
@@ -13,6 +16,7 @@ public class AutoFilePathsTest {
     Autos autos = new Autos();
     autos.unitTestInit();
     File[] files = UnitTestHelpers.getAutosFiles();
+        File deployDir = new File(UnitTestHelpers.PATHS_PATH);
     if (files == null) return;
 
     List<String> validFileNames = UnitTestHelpers.getValidFileNames(files);
@@ -22,7 +26,8 @@ public class AutoFilePathsTest {
 
       if (!validFileNames.contains(autos.getMap().get(auto))) {
         invalidPaths.add(
-            "Auto '" + auto.toString() + "' references missing path: " + auto.toString());
+            "Auto '"  + UnitTestHelpers.getJsonFile(deployDir, autos.getNames().get(autos.getNames().indexOf(autos.getMap().get(auto)))).getName()
+            + "' references missing path: " +  UnitTestHelpers.getJsonFile(deployDir, autos.getNames().get(autos.getNames().indexOf(autos.getMap().get(auto)))));
       }
     }
 
