@@ -74,6 +74,8 @@ public class Autos {
 
   /** Collection containing the initialized BLine paths. */
   private final List<Path> paths = new ArrayList<>();
+   private final List<String> names = new ArrayList<>();
+
 
   /** Maps autonomous routine names to the paths used by those routines. */
   public final Map<String, List<Path>> pathsMap = new LinkedHashMap<>();
@@ -226,6 +228,9 @@ public class Autos {
    */
   public List<Path> getPaths() {
     return paths;
+  }
+    public List<String> getNames() {
+    return names;
   }
 
   /**

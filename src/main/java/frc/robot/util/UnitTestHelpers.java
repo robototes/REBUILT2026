@@ -58,6 +58,12 @@ public class UnitTestHelpers {
     return jsonFiles;
   }
 
+  public static File getJsonFile(File dir, Object index) {
+    List<File> jsonFiles = new ArrayList<>();
+    collectJsonFiles(dir, jsonFiles);
+    return jsonFiles.get(jsonFiles.indexOf(index));
+  }
+
   public static void collectJsonFiles(File dir, List<File> jsonFiles) {
     if (!dir.exists() || !dir.isDirectory()) {
       return;
