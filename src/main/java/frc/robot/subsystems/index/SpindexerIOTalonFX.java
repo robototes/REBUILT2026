@@ -30,7 +30,8 @@ public class SpindexerIOTalonFX implements SpindexerIO {
     supplyCurrentAmps = spindexerMotor.getSupplyCurrent();
     motorTemp = spindexerMotor.getDeviceTemp();
 
-    signals = new BaseStatusSignal[] {spindexerRPS, statorCurrentAmps, supplyCurrentAmps, motorTemp};
+    signals =
+        new BaseStatusSignal[] {spindexerRPS, statorCurrentAmps, supplyCurrentAmps, motorTemp};
     BaseStatusSignal.setUpdateFrequencyForAll(
         Frequency.ofBaseUnits(40, Hertz), spindexerRPS, statorCurrentAmps, supplyCurrentAmps);
     BaseStatusSignal.setUpdateFrequencyForAll(Frequency.ofBaseUnits(4, Hertz), motorTemp);
