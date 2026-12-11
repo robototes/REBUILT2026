@@ -96,6 +96,10 @@ public class AutosCommands {
         .andThen(s.launcherSubsystem.rawStowCommand())
         .withName("Auto Launcher Command");
   }
+  public static Command SOTMCommand(Subsystems s) {
+    bLineLaunching =  launcherCommand(s);
+    return bLineLaunching;
+  }
 
   /**
    * Creates an autonomous launcher command without a timeout.
@@ -159,21 +163,15 @@ public class AutosCommands {
    *
    * @param s Robot subsystem container. If null, cancellation is skipped.
    */
-  public static void cancelCommand(Subsystems s) {
+ public static void cancelCommand(Subsystems s) {
 
-    if (s == null) {
-      return;
-    }
+  if (s == null) return;
 
-    if (Robot.isSimulation()) {
-
-      CommandScheduler.getInstance().cancel(bLineSimLaunching);
-
-    } else {
-
-      CommandScheduler.getInstance().cancel(bLineLaunching);
-    }
+  if (bLineLaunching != null) {
+    CommandScheduler.getInstance().cancel(bLineLaunching);
+    bLineLaunching = null;
   }
+}
 
   /**
    * Creates a command that manages shooting on the move (SOTM).

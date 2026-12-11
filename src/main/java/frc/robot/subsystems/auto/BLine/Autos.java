@@ -13,6 +13,7 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
@@ -158,14 +159,13 @@ public class Autos {
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
     // Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative
     // behaviour maybe?
-    FollowPath.registerEventTrigger(
-        "SOTMOn",
-        Commands.parallel(
-            Commands.runOnce(() -> s.flywheels.resetFuelCheck()),
-            s.launcherSubsystem.launcherAimCommand(),
-            Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
-                .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))));
-    FollowPath.registerEventTrigger("SOTMOff", () -> s.launcherSubsystem.rawStowCommand());
+   // FollowPath.registerEventTrigger(
+     //   "SOTMOn",
+    //  () -> AutosCommands.launcherCommand(s));
+  //  FollowPath.registerEventTrigger(
+    //"SOTMOff",
+    //launcherSubsystem.rawStowCommand());
+
   }
 
   /**

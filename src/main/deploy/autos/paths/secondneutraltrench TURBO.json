@@ -87,7 +87,7 @@
         "handoff_mode": "progress",
         "x_meters": 6.57463,
         "y_meters": 3.32169,
-        "intermediate_handoff_radius_meters": 0.313,
+        "intermediate_handoff_radius_meters": 0.318,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -114,7 +114,7 @@
         "handoff_mode": "radius",
         "x_meters": 7.11741,
         "y_meters": 1.36717,
-        "intermediate_handoff_radius_meters": 0.497,
+        "intermediate_handoff_radius_meters": 0.503,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -152,7 +152,7 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 2.525,
+        "value": 2.56,
         "start_ordinal": 0,
         "end_ordinal": 0,
         "source": "auto_velocity"
@@ -163,7 +163,7 @@
         "end_ordinal": 3
       },
       {
-        "value": 4.63,
+        "value": 4.37,
         "start_ordinal": 4,
         "end_ordinal": 4,
         "source": "auto_velocity"
@@ -180,7 +180,7 @@
         "end_ordinal": 6
       },
       {
-        "value": 1.99,
+        "value": 2.19,
         "start_ordinal": 7,
         "end_ordinal": 7,
         "source": "auto_velocity"
@@ -191,7 +191,7 @@
         "end_ordinal": 8
       },
       {
-        "value": 2.89,
+        "value": 2.92,
         "start_ordinal": 9,
         "end_ordinal": 9,
         "source": "auto_velocity"

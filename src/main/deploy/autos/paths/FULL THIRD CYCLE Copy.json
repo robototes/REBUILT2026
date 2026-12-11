@@ -120,7 +120,7 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 2.525,
+        "value": 2.56,
         "start_ordinal": 0,
         "end_ordinal": 0,
         "source": "auto_velocity"
