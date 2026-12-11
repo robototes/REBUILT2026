@@ -8,16 +8,12 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.system.LinearSystem;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.util.datalog.DataLog;
-import edu.wpi.first.util.datalog.DoubleLogEntry;
-import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Hardware;
-import frc.robot.util.robotType.RobotType;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -34,15 +30,10 @@ public class Spindexer extends SubsystemBase {
 
   private final TalonFX spindexerMotor;
   private final FlywheelSim motorSim;
-  private static final double GEAR_RATIO = (52 / 12) * (52 / 18);
+  private static final double GEAR_RATIO = (52.0 / 12.0) * (52.0 / 18.0);
 
   private final SpindexerIO io;
   private final SpindexerIOInputsAutoLogged inputs;
-
-  // Logs
-  private final DoubleLogEntry velocityLog;
-  private final DoubleLogEntry statorCurrentLog;
-  private final DoubleLogEntry supplyCurrentLog;
 
   public Spindexer() {
     spindexerMotor = new TalonFX(Hardware.SPINDEXER_MOTOR_ID);
@@ -58,22 +49,13 @@ public class Spindexer extends SubsystemBase {
     } else {
       motorSim = null;
     }
-
-    // Instantiate log variables
-    DataLog log = DataLogManager.getLog();
-    velocityLog = new DoubleLogEntry(log, "Indexer/Spindexer/VelocityRPS");
-    statorCurrentLog = new DoubleLogEntry(log, "Indexer/Spindexer/StatorCurrentAmps");
-    supplyCurrentLog = new DoubleLogEntry(log, "Indexer/Spindexer/SupplyCurrentAmps");
   }
 
   public void spindexerConfig() {
     TalonFXConfigurator cfg = spindexerMotor.getConfigurator();
     TalonFXConfiguration talonFXConfiguration = new TalonFXConfiguration();
 
-    talonFXConfiguration.MotorOutput.Inverted =
-        RobotType.isComp()
-            ? InvertedValue.Clockwise_Positive
-            : InvertedValue.CounterClockwise_Positive;
+    talonFXConfiguration.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
     talonFXConfiguration.MotorOutput.NeutralMode = NeutralModeValue.Coast;
 
     talonFXConfiguration.CurrentLimits.StatorCurrentLimit = 50;
@@ -121,9 +103,5 @@ public class Spindexer extends SubsystemBase {
     Logger.processInputs("Spindexer", inputs);
 
     SmartDashboard.putNumber("SpindexerSubsystem/VelocityRPS", inputs.velocityRPS);
-
-    velocityLog.append(inputs.velocityRPS);
-    statorCurrentLog.append(inputs.statorCurrentAmps);
-    supplyCurrentLog.append(inputs.supplyCurrentAmps);
   }
 }
