@@ -1,5 +1,10 @@
 package frc.robot.subsystems.index;
 
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.configs.TalonFXConfigurator;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.system.LinearSystem;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
@@ -11,6 +16,8 @@ import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.Hardware;
+import frc.robot.util.robotType.RobotType;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -25,11 +32,12 @@ public class Spindexer extends SubsystemBase {
   private final LoggedNetworkNumber TARGET_RPS =
       new LoggedNetworkNumber("Tuning/SpindexerSubsystem/TargetVelocityRPS", D_TARGET_RPS);
 
-  private final SpindexerIO io;
-  private final SpindexerIO.SpindexerIOInputs inputs = new SpindexerIO.SpindexerIOInputs();
-
+  private final TalonFX spindexerMotor;
   private final FlywheelSim motorSim;
   private static final double GEAR_RATIO = (52 / 12) * (52 / 18);
+
+  private final SpindexerIO io;
+  private final SpindexerIOInputsAutoLogged inputs;
 
   // Logs
   private final DoubleLogEntry velocityLog;
@@ -37,12 +45,15 @@ public class Spindexer extends SubsystemBase {
   private final DoubleLogEntry supplyCurrentLog;
 
   public Spindexer() {
-    io = new SpindexerIOTalonFX();
+    spindexerMotor = new TalonFX(Hardware.SPINDEXER_MOTOR_ID);
+    spindexerConfig();
+    spindexerMotor.clearStickyFaults();
+    io = new SpindexerIOTalonFX(spindexerMotor);
+    inputs = new SpindexerIOInputsAutoLogged();
 
     if (RobotBase.isSimulation()) {
       LinearSystem spindexerMotorSystem =
-          LinearSystemId.createFlywheelSystem(
-              DCMotor.getKrakenX60(1), 0.001, GEAR_RATIO);
+          LinearSystemId.createFlywheelSystem(DCMotor.getKrakenX60(1), 0.001, GEAR_RATIO);
       motorSim = new FlywheelSim(spindexerMotorSystem, DCMotor.getKrakenX60(1), GEAR_RATIO);
     } else {
       motorSim = null;
@@ -53,6 +64,28 @@ public class Spindexer extends SubsystemBase {
     velocityLog = new DoubleLogEntry(log, "Indexer/Spindexer/VelocityRPS");
     statorCurrentLog = new DoubleLogEntry(log, "Indexer/Spindexer/StatorCurrentAmps");
     supplyCurrentLog = new DoubleLogEntry(log, "Indexer/Spindexer/SupplyCurrentAmps");
+  }
+
+  public void spindexerConfig() {
+    TalonFXConfigurator cfg = spindexerMotor.getConfigurator();
+    TalonFXConfiguration talonFXConfiguration = new TalonFXConfiguration();
+
+    talonFXConfiguration.MotorOutput.Inverted =
+        RobotType.isComp()
+            ? InvertedValue.Clockwise_Positive
+            : InvertedValue.CounterClockwise_Positive;
+    talonFXConfiguration.MotorOutput.NeutralMode = NeutralModeValue.Coast;
+
+    talonFXConfiguration.CurrentLimits.StatorCurrentLimit = 50;
+    talonFXConfiguration.CurrentLimits.StatorCurrentLimitEnable = true;
+    talonFXConfiguration.CurrentLimits.SupplyCurrentLimit = 30;
+    talonFXConfiguration.CurrentLimits.SupplyCurrentLimitEnable = true;
+    talonFXConfiguration.CurrentLimits.SupplyCurrentLowerLimit = 0;
+    talonFXConfiguration.Slot0.kA = 0.5;
+    talonFXConfiguration.Slot0.kS = 2.2;
+    talonFXConfiguration.Slot0.kP = 10;
+
+    cfg.apply(talonFXConfiguration);
   }
 
   public void runVelocity() {
@@ -85,12 +118,9 @@ public class Spindexer extends SubsystemBase {
   @Override
   public void periodic() {
     io.updateInputs(inputs);
+    Logger.processInputs("Spindexer", inputs);
 
     SmartDashboard.putNumber("SpindexerSubsystem/VelocityRPS", inputs.velocityRPS);
-
-    Logger.recordOutput("Indexer/Spindexer/VelocityRPS", inputs.velocityRPS);
-    Logger.recordOutput("Indexer/Spindexer/StatorCurrentAmps", inputs.statorCurrentAmps);
-    Logger.recordOutput("Indexer/Spindexer/SupplyCurrentAmps", inputs.supplyCurrentAmps);
 
     velocityLog.append(inputs.velocityRPS);
     statorCurrentLog.append(inputs.statorCurrentAmps);

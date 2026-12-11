@@ -1,14 +1,18 @@
 package frc.robot.subsystems.index;
 
-public interface SpindexerIO {
+import org.littletonrobotics.junction.AutoLog;
 
+public interface SpindexerIO {
+  @AutoLog
   public static class SpindexerIOInputs {
-    public double velocityRPS = 0.0;
-    public double statorCurrentAmps = 0.0;
-    public double supplyCurrentAmps = 0.0;
+    public double velocityRPS;
+    public double statorCurrentAmps;
+    public double supplyCurrentAmps;
+    public double motorTempCelsius;
+    public boolean isConnected;
   }
 
-  public void updateInputs(SpindexerIOInputs inputs);
+  public default void updateInputs(SpindexerIOInputs inputs) {}
 
   public default void setVelocity(double rps, double accelRotPerSecSq) {}
 
