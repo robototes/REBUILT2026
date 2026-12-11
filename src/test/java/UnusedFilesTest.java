@@ -9,6 +9,7 @@ public class UnusedFilesTest {
 
   @Test
   public void unusedFileNames() {
+    //TODO Not seeing desired behavior from this unit test
     Autos autos = new Autos();
     autos.unitTestInit();
     File[] files = UnitTestHelpers.getAutosFiles();
@@ -24,7 +25,7 @@ public class UnusedFilesTest {
       }
     }
 
-    if (!unusedFiles.isEmpty()) {
+    if (unusedFiles.isEmpty()) {
       System.out.println("WARNING: Unused BLine Paths found:");
       for (String file : unusedFiles) {
         System.out.println("  - " + file);
