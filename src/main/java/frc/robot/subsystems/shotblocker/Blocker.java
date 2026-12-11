@@ -1,15 +1,12 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.shotblocker;
 
 import com.ctre.phoenix6.CANBus;
-import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -52,15 +49,14 @@ public class Blocker extends SubsystemBase {
   public static final double BLOCK_MAX = 0.36;
 
   // Status Signals
-  private final StatusSignal<Current> SS_Current;
-  private final StatusSignal<Angle> SS_position;
+  private final BlockerIO io;
+  private final BlockerIOInputsAutoLogged inputs = new BlockerIOInputsAutoLogged();
 
   public Blocker() {
     blockerMotor = new TalonFX(Hardware.BLOCKER_MOTOR_ID, CANBus.roboRIO());
     blockerConfig();
     blockerMotor.clearStickyFaults();
-    SS_Current = blockerMotor.getStatorCurrent();
-    SS_position = blockerMotor.getPosition();
+    io = new BlockerIOTalonFX(blockerMotor);
     Logger.recordOutput("Zero/blockerZero", false);
   }
 
@@ -132,11 +128,11 @@ public class Blocker extends SubsystemBase {
   }
 
   public double getBlockerPosition() {
-    return SS_position.getValueAsDouble();
+    return inputs.blockerPosition;
   }
 
   public double getBlockerCurrent() {
-    return SS_Current.getValueAsDouble();
+    return inputs.statorCurrent;
   }
 
   public double getBlockerTargetPosition() {
@@ -146,10 +142,8 @@ public class Blocker extends SubsystemBase {
   @Override
   // update simulation
   public void periodic() {
-    StatusSignal.refreshAll(SS_position, SS_Current);
-    Logger.recordOutput("Blocker/blockerCurrent", getBlockerCurrent());
-    Logger.recordOutput("Blocker/blockerCurrentPosition", getBlockerPosition());
-    Logger.recordOutput("Blocker/blockerTargetPosition", getBlockerTargetPosition());
+    io.updateInputs(inputs);
+    Logger.processInputs("Blocker", inputs);
   }
 
   public boolean isAtTarget(double pose) {
