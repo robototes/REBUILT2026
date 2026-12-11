@@ -159,12 +159,12 @@ public class Autos {
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
     // Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative
     // behaviour maybe?
-   // FollowPath.registerEventTrigger(
-     //   "SOTMOn",
-    //  () -> AutosCommands.launcherCommand(s));
-  //  FollowPath.registerEventTrigger(
-    //"SOTMOff",
-    //launcherSubsystem.rawStowCommand());
+    FollowPath.registerEventTrigger(
+        "SOTMOn",
+      () -> AutosCommands.SOTMCommand(s));
+   FollowPath.registerEventTrigger(
+    "SOTMOff",Commands.runOnce(() ->
+    AutosCommands.cancelCommand(s)).andThen(s.launcherSubsystem.rawStowCommand()));
 
   }
 
