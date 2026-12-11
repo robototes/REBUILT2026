@@ -161,10 +161,10 @@ public class Autos {
     // behaviour maybe?
     FollowPath.registerEventTrigger(
         "SOTMOn",
-      () -> AutosCommands.SOTMCommand(s));
-   FollowPath.registerEventTrigger(
-    "SOTMOff",Commands.runOnce(() ->
-    AutosCommands.cancelCommand(s)).andThen(s.launcherSubsystem.rawStowCommand()));
+      () -> AutosCommands.launcherCommand(s));
+   //FollowPath.registerEventTrigger(
+  //  "SOTMOff",Commands.runOnce(() ->
+  //  AutosCommands.cancelCommand(s)).andThen(s.launcherSubsystem.rawStowCommand()));
 
   }
 
