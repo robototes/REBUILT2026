@@ -16,7 +16,6 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.lib.BLine.BLineCommands;
@@ -74,8 +73,8 @@ public class Autos {
 
   /** Collection containing the initialized BLine paths. */
   private final List<Path> paths = new ArrayList<>();
-   private final List<String> names = new ArrayList<>();
 
+  private final List<String> names = new ArrayList<>();
 
   /** Maps autonomous routine names to the paths used by those routines. */
   public final Map<String, List<Path>> pathsMap = new LinkedHashMap<>();
@@ -157,14 +156,16 @@ public class Autos {
     initializePaths();
 
     FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
-    //Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative behaviour maybe?
-    FollowPath.registerEventTrigger("SOTMOn", Commands.parallel(
+    // Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative
+    // behaviour maybe?
+    FollowPath.registerEventTrigger(
+        "SOTMOn",
+        Commands.parallel(
             Commands.runOnce(() -> s.flywheels.resetFuelCheck()),
             s.launcherSubsystem.launcherAimCommand(),
             Commands.waitUntil(() -> s.launcherSubsystem.isAtTarget())
                 .andThen(s.indexerSubsystem.runIndexer(() -> s.flywheels.getTargetSpeed()))));
-    FollowPath.registerEventTrigger("SOTMOff",() -> s.launcherSubsystem.rawStowCommand());
-
+    FollowPath.registerEventTrigger("SOTMOff", () -> s.launcherSubsystem.rawStowCommand());
   }
 
   /**
@@ -229,7 +230,8 @@ public class Autos {
   public List<Path> getPaths() {
     return paths;
   }
-    public List<String> getNames() {
+
+  public List<String> getNames() {
     return names;
   }
 
@@ -333,10 +335,7 @@ public class Autos {
 
     autoChooser.addCmd(
         "SOTM TEST",
-        () ->
-            Commands.sequence(
-                Commands.waitSeconds(getDelay()),
-                getFollowPath(path4, true)));
+        () -> Commands.sequence(Commands.waitSeconds(getDelay()), getFollowPath(path4, true)));
     autoChooser.addCmd(
         "Single Sweep SOTM TEST",
         () ->
@@ -344,7 +343,7 @@ public class Autos {
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
                 AutosCommands.launcherCommand(4, systems),
-               getFollowPath(path4, false)));
+                getFollowPath(path4, false)));
 
     autoChooser.addCmd(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
@@ -606,7 +605,8 @@ public class Autos {
    * command ends or is interrupted.
    *
    * <p>The path's event markers must activate the "SOTMOn" and "SOTMOff" triggers for the launcher
-   * behavior to run as intended.(BEST FOR WHEN YOU SPECIFICALLY NEED TO END SOTM AT THE END OF A PATH)
+   * behavior to run as intended.(BEST FOR WHEN YOU SPECIFICALLY NEED TO END SOTM AT THE END OF A
+   * PATH)
    *
    * @param path the path to follow
    * @param command the command to run parallel with the path

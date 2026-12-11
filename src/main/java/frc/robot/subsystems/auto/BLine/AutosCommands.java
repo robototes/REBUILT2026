@@ -78,7 +78,9 @@ public class AutosCommands {
         .andThen(s.launcherSubsystem.rawStowCommand())
         .withName("Auto Launcher Command");
   }
-    public static Command launcherCommand(double timeout, Subsystems s, Supplier<AtomicBoolean> check) {
+
+  public static Command launcherCommand(
+      double timeout, Subsystems s, Supplier<AtomicBoolean> check) {
 
     if (s == null || Robot.isSimulation()) {
 
@@ -94,7 +96,6 @@ public class AutosCommands {
         .andThen(s.launcherSubsystem.rawStowCommand())
         .withName("Auto Launcher Command");
   }
-
 
   /**
    * Creates an autonomous launcher command without a timeout.
@@ -188,5 +189,4 @@ public class AutosCommands {
    * @param s Robot subsystems required for launcher operation.
    * @return Command that manages launcher operation based on the SOTM flag.
    */
-
 }
