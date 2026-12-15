@@ -8,7 +8,6 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
 import frc.robot.util.AllianceUtils;
 import frc.robot.util.robotType.ConfigShift;
-import frc.robot.util.robotType.RobotType;
 import java.io.IOException;
 import org.json.simple.parser.ParseException;
 
@@ -19,14 +18,14 @@ public class AutoBuilderConfig {
     try {
       AutoBuilder.configure(
           () -> {
-            return drivebase.getState().Pose;
+            return drivebase.inputs.Pose;
           }, // Robot pose supplier
           (pose) -> {
             drivebase.resetPose(pose);
           }, // Method to reset odometry (will be called if your auto has a starting
           // pose)
           () -> {
-            return drivebase.getState().Speeds;
+            return drivebase.inputs.Speeds;
           },
           // ChassisSpeeds supplier. MUST BE ROBOT RELATIVE
           (speeds, feedforwards) ->
@@ -61,11 +60,11 @@ public class AutoBuilderConfig {
     }
   }
 
-  public static String setRobot(boolean unitTest) throws IOException, ParseException {
+  public static String setRobot(boolean unitTest) {
     if (unitTest) {
       return "sim";
     }
 
-    return (RobotType.isAlpha() ? "alpha" : "comp");
+    return ("comp");
   }
 }
