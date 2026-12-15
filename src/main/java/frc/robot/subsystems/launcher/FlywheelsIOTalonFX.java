@@ -20,14 +20,15 @@ public class FlywheelsIOTalonFX implements FlywheelsIO {
 
   private BaseStatusSignal[] signals;
 
-  public void FlywheelsIOTalonFX(TalonFX flywheelMotor) {
-    flywheelMotor = flywheelMotor;
-    flywheelOneRPS = flywheelMotor.getVelocity();
-    flywheelTwoRPS = flywheelMotor.getVelocity();
-    flywheelOneStatorCurrent = flywheelMotor.getStatorCurrent();
-    flywheelTwoStatorCurrent = flywheelMotor.getStatorCurrent();
-    flywheelOneSupplyCurrent = flywheelMotor.getSupplyCurrent();
-    flywheelTwoSupplyCurrent = flywheelMotor.getSupplyCurrent();
+  public FlywheelsIOTalonFX(TalonFX flywheelMotorOne, TalonFX flywheelMotorTwo) {
+    flywheelMotorOne = flywheelMotorOne;
+    flywheelMotorTwo = flywheelMotorTwo;
+    flywheelOneRPS = flywheelMotorOne.getVelocity();
+    flywheelTwoRPS = flywheelMotorTwo.getVelocity();
+    flywheelOneStatorCurrent = flywheelMotorOne.getStatorCurrent();
+    flywheelTwoStatorCurrent = flywheelMotorTwo.getStatorCurrent();
+    flywheelOneSupplyCurrent = flywheelMotorOne.getSupplyCurrent();
+    flywheelTwoSupplyCurrent = flywheelMotorTwo.getSupplyCurrent();
 
     signals =
         new BaseStatusSignal[] {
