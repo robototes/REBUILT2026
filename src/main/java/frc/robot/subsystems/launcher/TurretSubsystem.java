@@ -96,11 +96,11 @@ public class TurretSubsystem extends SubsystemBase {
 
     Logger.recordOutput("Turret/Turret Offset [Deg]", Math.round(manualOffset * 360.0));
     io =
-      Robot.currentMode == RobotMode.REPLAY
-        ? new TurretIO() {}
-        : new TurretIOTalonFX(
-            new TalonFX(Hardware.TURRET_MOTOR_ID, CompTunerConstants.kCANBus),
-            new AnalogInput(Hardware.HALL_EFFECT_SENSOR_ID));
+        Robot.currentMode == RobotMode.REPLAY
+            ? new TurretIO() {}
+            : new TurretIOTalonFX(
+                new TalonFX(Hardware.TURRET_MOTOR_ID, CompTunerConstants.kCANBus),
+                new AnalogInput(Hardware.HALL_EFFECT_SENSOR_ID));
   }
 
   public void turretConfig() {

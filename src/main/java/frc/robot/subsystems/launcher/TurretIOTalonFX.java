@@ -9,13 +9,11 @@ import com.ctre.phoenix6.controls.PositionVoltage;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Frequency;
 import edu.wpi.first.units.measure.Temperature;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.AnalogInput;
@@ -44,7 +42,7 @@ public class TurretIOTalonFX implements TurretIO {
     this.statorCurrentAmps = turretMotor.getStatorCurrent();
     this.motorTemp = turretMotor.getDeviceTemp();
     BaseStatusSignal.setUpdateFrequencyForAll(
-      Hertz.of(50), positionRotations, velocityRPS, statorCurrentAmps);
+        Hertz.of(50), positionRotations, velocityRPS, statorCurrentAmps);
     BaseStatusSignal.setUpdateFrequencyForAll(Hertz.of(4), motorTemp);
     turretMotor.optimizeBusUtilization();
     signals = new BaseStatusSignal[] {positionRotations, velocityRPS, statorCurrentAmps, motorTemp};
@@ -60,11 +58,13 @@ public class TurretIOTalonFX implements TurretIO {
     inputs.motorTemp = motorTemp.getValueAsDouble();
     inputs.isConnected = connectedDebouncer.calculate(status.isOK());
   }
+
   @Override
   public void setPosition(double rotations, double feedforwardVolts) {
     turretMotor.setControl(
         positionRequest.withPosition(rotations).withFeedForward(feedforwardVolts));
   }
+
   @Override
   public void setVoltage(Voltage voltage, boolean ignoreSoftLimits) {
     turretMotor.setControl(
