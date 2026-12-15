@@ -11,7 +11,6 @@ import edu.wpi.first.units.measure.Frequency;
 import edu.wpi.first.units.measure.Temperature;
 
 public class FeederIOTalonFX implements FeederIO {
-  private TalonFX feedMotor;
   private final StatusSignal<AngularVelocity> feedRPS;
   private final StatusSignal<Current> statorCurrentAmps;
   private final StatusSignal<Current> supplyCurrentAmps;
@@ -20,11 +19,10 @@ public class FeederIOTalonFX implements FeederIO {
   private final BaseStatusSignal[] signals;
 
   public FeederIOTalonFX(TalonFX feederMotor) {
-    feedMotor = feederMotor;
-    feedRPS = feedMotor.getVelocity();
-    statorCurrentAmps = feedMotor.getStatorCurrent();
-    supplyCurrentAmps = feedMotor.getSupplyCurrent();
-    motorTemp = feedMotor.getDeviceTemp();
+    feedRPS = feederMotor.getVelocity();
+    statorCurrentAmps = feederMotor.getStatorCurrent();
+    supplyCurrentAmps = feederMotor.getSupplyCurrent();
+    motorTemp = feederMotor.getDeviceTemp();
 
     signals = new BaseStatusSignal[] {feedRPS, statorCurrentAmps, supplyCurrentAmps, motorTemp};
     BaseStatusSignal.setUpdateFrequencyForAll(

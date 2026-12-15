@@ -3,11 +3,13 @@ package frc.robot.subsystems.launcher;
 import static edu.wpi.first.units.Units.Hertz;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Frequency;
+import frc.robot.util.StatusSignalRefresher;
 
 public class FlywheelsIOTalonFX implements FlywheelsIO {
 
@@ -20,15 +22,16 @@ public class FlywheelsIOTalonFX implements FlywheelsIO {
 
   private BaseStatusSignal[] signals;
 
-  public FlywheelsIOTalonFX(TalonFX flywheelMotorOne, TalonFX flywheelMotorTwo) {
-    flywheelMotorOne = flywheelMotorOne;
-    flywheelMotorTwo = flywheelMotorTwo;
-    flywheelOneRPS = flywheelMotorOne.getVelocity();
-    flywheelTwoRPS = flywheelMotorTwo.getVelocity();
-    flywheelOneStatorCurrent = flywheelMotorOne.getStatorCurrent();
-    flywheelTwoStatorCurrent = flywheelMotorTwo.getStatorCurrent();
-    flywheelOneSupplyCurrent = flywheelMotorOne.getSupplyCurrent();
-    flywheelTwoSupplyCurrent = flywheelMotorTwo.getSupplyCurrent();
+
+
+  public FlywheelsIOTalonFX(TalonFX flywheelOne, TalonFX flywheelTwo) {
+    flywheelOneRPS = flywheelOne.getVelocity();
+    flywheelTwoRPS = flywheelTwo.getVelocity();
+    flywheelOneStatorCurrent = flywheelOne.getStatorCurrent();
+    flywheelTwoStatorCurrent = flywheelTwo.getStatorCurrent();
+    flywheelOneSupplyCurrent = flywheelOne.getSupplyCurrent();
+    flywheelTwoSupplyCurrent = flywheelTwo.getSupplyCurrent();
+    StatusSignalRefresher.getInstance().addStatusSignals(CANBus.roboRIO().toString(), signals);
 
     signals =
         new BaseStatusSignal[] {
@@ -39,26 +42,20 @@ public class FlywheelsIOTalonFX implements FlywheelsIO {
           flywheelOneSupplyCurrent,
           flywheelTwoSupplyCurrent
         };
-    BaseStatusSignal.setUpdateFrequencyForAll(
-        Frequency.ofBaseUnits(40, Hertz),
-        flywheelOneRPS,
-        flywheelTwoRPS,
-        flywheelOneStatorCurrent,
-        flywheelTwoStatorCurrent,
-        flywheelOneSupplyCurrent,
-        flywheelTwoSupplyCurrent);
-    flywheelMotor.optimizeBusUtilization();
+    BaseStatusSignal.setUpdateFrequencyForAll(50, signals);
+    flywheelOne.optimizeBusUtilization();
+    flywheelTwo.optimizeBusUtilization();
+
   }
 
   @Override
   public void updateInputs(FlywheelIOInputs inputs) {
-    StatusSignal.refreshAll(signals);
     inputs.flywheelOneRPS = flywheelOneRPS.getValueAsDouble();
     inputs.flywheelTwoRPS = flywheelTwoRPS.getValueAsDouble();
     inputs.flywheelOneStatorCurrent = flywheelOneStatorCurrent.getValueAsDouble();
     inputs.flywheelTwoStatorCurrent = flywheelTwoStatorCurrent.getValueAsDouble();
     inputs.flywheelOneSupplyCurrent = flywheelOneSupplyCurrent.getValueAsDouble();
-    inputs.flywheelOneSupplyCurrent = flywheelTwoSupplyCurrent.getValueAsDouble();
+    inputs.flywheelTwoSupplyCurrent = flywheelTwoSupplyCurrent.getValueAsDouble();
     inputs.isConnected = BaseStatusSignal.isAllGood(signals);
   }
 }
