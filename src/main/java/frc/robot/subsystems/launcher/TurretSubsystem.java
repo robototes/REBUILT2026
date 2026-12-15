@@ -96,9 +96,11 @@ public class TurretSubsystem extends SubsystemBase {
 
     Logger.recordOutput("Turret/Turret Offset [Deg]", Math.round(manualOffset * 360.0));
     io =
-        Robot.currentMode == RobotMode.REPLAY
-            ? new TurretIO() {}
-            : new TurretIOTalonFX(turretMotor, limitSwitch);
+      Robot.currentMode == RobotMode.REPLAY
+        ? new TurretIO() {}
+        : new TurretIOTalonFX(
+            new TalonFX(Hardware.TURRET_MOTOR_ID, CompTunerConstants.kCANBus),
+            new AnalogInput(Hardware.HALL_EFFECT_SENSOR_ID));
   }
 
   public void turretConfig() {
@@ -318,7 +320,7 @@ public class TurretSubsystem extends SubsystemBase {
 
   public boolean atLimitSwitch() {
     double velo = inputs.velocityRPS;
-    return limitSwitch.getVoltage() < HALL_EFFECT_THRESHOLD_VOLTS && velo < -0.01 && velo > -0.5;
+    return inputs.limitSwitchVolts < HALL_EFFECT_THRESHOLD_VOLTS && velo < -0.01 && velo > -0.5;
   }
 
   /**
