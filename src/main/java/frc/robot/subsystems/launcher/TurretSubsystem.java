@@ -99,8 +99,8 @@ public class TurretSubsystem extends SubsystemBase {
         Robot.currentMode == RobotMode.REPLAY
             ? new TurretIO() {}
             : new TurretIOTalonFX(
-                new TalonFX(Hardware.TURRET_MOTOR_ID, CompTunerConstants.kCANBus),
-                new AnalogInput(Hardware.HALL_EFFECT_SENSOR_ID));
+            turretMotor,
+            limitSwitch);
   }
 
   public void turretConfig() {

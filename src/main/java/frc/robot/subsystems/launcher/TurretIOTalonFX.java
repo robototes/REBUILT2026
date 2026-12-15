@@ -17,6 +17,9 @@ import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Temperature;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.AnalogInput;
+import frc.robot.generated.CompTunerConstants;
+import frc.robot.util.StatusSignalRefresher;
+
 import java.util.Objects;
 
 public class TurretIOTalonFX implements TurretIO {
@@ -41,22 +44,21 @@ public class TurretIOTalonFX implements TurretIO {
     this.velocityRPS = turretMotor.getVelocity();
     this.statorCurrentAmps = turretMotor.getStatorCurrent();
     this.motorTemp = turretMotor.getDeviceTemp();
-    BaseStatusSignal.setUpdateFrequencyForAll(
-        Hertz.of(50), positionRotations, velocityRPS, statorCurrentAmps);
-    BaseStatusSignal.setUpdateFrequencyForAll(Hertz.of(4), motorTemp);
+    StatusSignalRefresher.getInstance().addStatusSignals(CompTunerConstants.kCANBus.getName(), positionRotations, velocityRPS, statorCurrentAmps);
+    BaseStatusSignal.setUpdateFrequencyForAll(4, motorTemp);
     turretMotor.optimizeBusUtilization();
     signals = new BaseStatusSignal[] {positionRotations, velocityRPS, statorCurrentAmps, motorTemp};
   }
 
   @Override
   public void updateInputs(TurretIOInputs inputs) {
-    StatusCode status = BaseStatusSignal.refreshAll(signals);
+    BaseStatusSignal.refreshAll(signals);
     inputs.positionRotations = positionRotations.getValueAsDouble();
     inputs.velocityRPS = velocityRPS.getValueAsDouble();
     inputs.statorCurrentAmps = statorCurrentAmps.getValueAsDouble();
     inputs.limitSwitchVolts = limitSwitch.getVoltage();
     inputs.motorTemp = motorTemp.getValueAsDouble();
-    inputs.isConnected = connectedDebouncer.calculate(status.isOK());
+    inputs.isConnected = BaseStatusSignal.isAllGood(positionRotations, velocityRPS, statorCurrentAmps);
   }
 
   @Override
