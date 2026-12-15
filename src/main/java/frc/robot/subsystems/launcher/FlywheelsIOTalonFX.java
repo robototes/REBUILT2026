@@ -1,14 +1,11 @@
 package frc.robot.subsystems.launcher;
 
-import static edu.wpi.first.units.Units.Hertz;
-
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Frequency;
 import frc.robot.util.StatusSignalRefresher;
 
 public class FlywheelsIOTalonFX implements FlywheelsIO {
@@ -21,8 +18,6 @@ public class FlywheelsIOTalonFX implements FlywheelsIO {
   private StatusSignal<Current> flywheelTwoSupplyCurrent;
 
   private BaseStatusSignal[] signals;
-
-
 
   public FlywheelsIOTalonFX(TalonFX flywheelOne, TalonFX flywheelTwo) {
     flywheelOneRPS = flywheelOne.getVelocity();
@@ -45,7 +40,6 @@ public class FlywheelsIOTalonFX implements FlywheelsIO {
     BaseStatusSignal.setUpdateFrequencyForAll(50, signals);
     flywheelOne.optimizeBusUtilization();
     flywheelTwo.optimizeBusUtilization();
-
   }
 
   @Override
