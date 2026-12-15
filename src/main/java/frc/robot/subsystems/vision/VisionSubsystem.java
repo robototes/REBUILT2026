@@ -196,7 +196,8 @@ public class VisionSubsystem extends SubsystemBase {
   };
 
   // Precomputed log keys (no string building in the loop).
-  private static final String[] KEY_REJECT = keys("rejectReason");
+  // Split per-mode log keys (matching KEY_LAST_TS and RAW_POSE_KEYS)
+  private static final String[][] KEY_REJECT = {keys("rejectReasonMT1"), keys("rejectReasonMT2")};
   private static final String[] KEY_RESIDUAL = keys("visionError");
   private static final String[] KEY_SPREAD = keys("tagSpread");
   private static final String[] KEY_NUM_TAGS = keys("Num targets");
@@ -316,7 +317,9 @@ public class VisionSubsystem extends SubsystemBase {
     // 2. Logic + outputs
     if (getDisableVision()) {
       for (int i = 0; i < io.length; i++) {
-        Logger.recordOutput(KEY_REJECT[i], "vision-disabled");
+
+        Logger.recordOutput(KEY_REJECT[MT1][i], "vision-disabled");
+        Logger.recordOutput(KEY_REJECT[MT2][i], "vision-disabled");
         inputs[i].connected = false;
         inputs[i].mt1Tags = NO_TAGS;
         inputs[i].mt2Tags = NO_TAGS;
@@ -371,8 +374,15 @@ public class VisionSubsystem extends SubsystemBase {
         && c1.reject == null
         && c2.reject == null
         && Math.abs(mt1.timestamp() - mt2.timestamp()) < VisionConstants.PAIR_TOLERANCE) {
-      c2.pose = new Pose2d(c2.pose.getTranslation(), c1.pose.getRotation());
-      c2.thetaStd = c1.thetaStd;
+      if (c1.thetaStd < Double.MAX_VALUE) {
+        c2.pose = new Pose2d(c2.pose.getTranslation(), c1.pose.getRotation());
+        c2.thetaStd = c1.thetaStd;
+      }
+      CameraState st = cameraStates[cam];
+      st.lastPose[MT1] = c1.pose;
+      st.lastPoseTs[MT1] = c1.obs.timestamp();
+      st.lastAcceptedTs[MT1] = c1.obs.timestamp();
+
       c1.reject = "fused-into-mt2";
       publish(cam, c1);
       commit(cam, c2, underDefense);
@@ -509,8 +519,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     double hard =
         underDefense ? VisionConstants.INNOVATION_HARD_DEFENSE : VisionConstants.INNOVATION_HARD;
-    c.largeInnovation = c.hasResidual && lastFieldPose != null && c.residual > hard;
-
+    c.largeInnovation = c.hasResidual && c.residual > hard;
     // ---- std devs
     double ambInflation =
         tagCount == 1 ? 1.0 / Math.pow(1.0 - Math.min(c.maxAmbiguity, 0.95), 2.0) : 1.0;
@@ -523,7 +532,7 @@ public class VisionSubsystem extends SubsystemBase {
     } else {
       double baseline =
           Math.max(obs.tagSpan() / Math.max(avgDist, 0.1), VisionConstants.MIN_ANGULAR_BASELINE);
-      double condition = avgDist / baseline;
+      double condition = 1.0 / baseline; // avgDist / tagSpan (dimensionless)
       xy = A_XY_MT1.get() * condition * ambInflation * MT1_ROTATION_PENALTY.get();
       if (headingOk) {
         theta =
@@ -607,7 +616,7 @@ public class VisionSubsystem extends SubsystemBase {
     String resetReason = null;
     if (!isPoseOnField(odomNow, VisionConstants.ODOM_FIELD_MARGIN) && c.visionTrusted) {
       resetReason = "odometry-reset";
-    } else if (underDefense
+    } else if (residualLatched
         && c.highConfidence
         && c.hasResidual
         && c.residual > VisionConstants.DEFENSE_RESET_DISAGREEMENT) {
@@ -653,7 +662,6 @@ public class VisionSubsystem extends SubsystemBase {
     }
     Matrix<N3, N1> stdDevs = VecBuilder.fill(c.xyStd, c.xyStd, c.thetaStd);
     drivetrain.addVisionMeasurement(c.pose, Utils.fpgaToCurrentTime(ts), stdDevs);
-    robotField.setRobotPose(drivetrain.inputs.Pose);
 
     if (m_showVisionOnField != null) {
       m_showVisionOnField.showPointInTimeVisionEstimate(
@@ -787,7 +795,7 @@ public class VisionSubsystem extends SubsystemBase {
   private void publish(int cam, Candidate c) {
     int mode = c.mt2 ? MT2 : MT1;
     String reason = c.reject != null ? c.reject : (c.note != null ? c.note : "none");
-    Logger.recordOutput(KEY_REJECT[cam], reason);
+    Logger.recordOutput(KEY_REJECT[mode][cam], reason);
     Logger.recordOutput(KEY_NUM_TAGS[cam], c.obs.tagCount());
     Logger.recordOutput(KEY_LAST_TS[mode][cam], cameraStates[cam].lastAcceptedTs[mode]);
     if (c.hasResidual) Logger.recordOutput(KEY_RESIDUAL[cam], c.residual);
@@ -968,6 +976,7 @@ public class VisionSubsystem extends SubsystemBase {
   }
 
   private void updateCameraView() {
+    robotField.setRobotPose(drivetrain.inputs.Pose);
     Pose3d drive = new Pose3d(odomNow);
     Logger.recordOutput(
         "vision/compBotLeftCameraView", drive.transformBy(CAMERA_TRANSFORMS[CAM_A]));

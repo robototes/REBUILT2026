@@ -1,5 +1,6 @@
 package frc.robot.subsystems.vision;
 
+import edu.wpi.first.networktables.DoubleArraySubscriber;
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableEntry;
 import edu.wpi.first.networktables.NetworkTableInstance;
@@ -25,13 +26,14 @@ public class VisionIOLimelight implements VisionIO {
 
   private final LLCamera camera;
   private final NetworkTableEntry hb;
-  private final NetworkTableEntry hw;
+  private final DoubleArraySubscriber hw;
+  private int hwReadCounter = 0;
 
   public VisionIOLimelight(String name) {
     this.camera = new LLCamera(name);
     NetworkTable table = NetworkTableInstance.getDefault().getTable(name);
     this.hb = table.getEntry("hb");
-    this.hw = table.getEntry("hw");
+    this.hw = table.getDoubleArrayTopic("hw").subscribe(NO_HW);
   }
 
   @Override
@@ -47,10 +49,15 @@ public class VisionIOLimelight implements VisionIO {
       return;
     }
 
-    double[] h = hw.getDoubleArray(NO_HW);
-    if (h.length >= 4) {
-      inputs.fps = h[3];
-      inputs.tempC = h[0];
+    if ((hwReadCounter++ % 10) == 0) {
+      double[] h = hw.get();
+      if (h.length >= 4) {
+        inputs.fps = h[3];
+        inputs.tempC = h[0];
+      } else {
+        inputs.fps = 0.0;
+        inputs.tempC = 0.0;
+      }
     }
 
     BetterPoseEstimate mt1 = camera.getBetterPoseEstimate();
