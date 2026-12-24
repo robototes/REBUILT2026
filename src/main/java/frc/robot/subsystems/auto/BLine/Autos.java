@@ -22,8 +22,6 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.InstantCommand;
 import org.wpilib.command2.WaitUntilCommand;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableEntry;
@@ -167,11 +165,8 @@ public class Autos {
    * initialization once.
    */
   public void initializePaths() {
-    if (!autoMirror.get()) {
-      path12.mirror();
-    }
-
     if (pathsInitialized) return;
+    path12.setMirrored(!isMirrored());
 
     pathsMap.put("Default Auto", List.of(Path3));
     pathsMap.put("SOTM TEST", List.of(path4));
@@ -393,14 +388,18 @@ public class Autos {
    * @return the transformed starting pose
    */
   private Pose2d getSelectedAutoStartingPose(boolean flipForAlliance) {
-    Path startPath = getSelectedPath().copy();
-    if (flipForAlliance && MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
-      startPath.flip();
-    }
-    if (isMirrored()) {
-      startPath.mirror();
-    }
-    return startPath.getStartPose();
+    boolean flip = flipForAlliance && AllianceFlipUtil.isRedAlliance();
+    return transformedPath(getSelectedPath(), flip, isMirrored()).getStartPose();
+  }
+
+  /* SUPERTEST can start mirrored. The V2 API sets an absolute reflection instead of toggling it.
+   * Combine the source and dashboard states so preview and execution agree. */
+  private static boolean shouldMirror(Path path, boolean mirror) {
+    return path.isMirrored() != mirror;
+  }
+
+  static Path transformedPath(Path path, boolean flip, boolean mirror) {
+    return path.copy().setFlipped(flip).setMirrored(shouldMirror(path, mirror));
   }
 
   /**
@@ -434,7 +433,7 @@ public class Autos {
       FollowPathV2.Builder builder, Path path, boolean resetPose, BooleanSupplier mirror) {
     Path execution = radiusHandoffs(path);
     FollowPathV2 command =
-        builder.build(execution).withShouldMirror(mirror);
+        builder.build(execution).withShouldMirror(() -> shouldMirror(execution, mirror.getAsBoolean()));
     return resetPose ? command.withPoseReset() : command;
   }
 
@@ -541,13 +540,7 @@ public class Autos {
       return Commands.none();
     }
 
-    Path path = selectedPath.copy();
-    if (AllianceFlipUtil.isRedAlliance()) {
-      path.flip();
-    }
-    if (autoMirror.get()) {
-      path.mirror();
-    }
+    Path path = transformedPath(selectedPath, AllianceFlipUtil.isRedAlliance(), isMirrored());
     // TODO Raw heading may not be the right thing to use as a module direction for comparision also
     // this might not actually work or be needed IDK
     if (systems.drivebaseSubsystem.getState().RawHeading != path.getInitialModuleDirection()) {
