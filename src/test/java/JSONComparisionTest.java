@@ -1,4 +1,4 @@
-import edu.wpi.first.util.struct.parser.ParseException;
+import org.wpilib.util.struct.parser.ParseException;
 import frc.robot.subsystems.auto.BLine.Autos;
 import frc.robot.util.UnitTestHelpers;
 import java.io.File;

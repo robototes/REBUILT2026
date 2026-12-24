@@ -3,7 +3,7 @@ package frc.robot.util;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import edu.wpi.first.util.struct.parser.ParseException;
+import org.wpilib.util.struct.parser.ParseException;
 import frc.robot.subsystems.auto.BLine.Autos;
 import java.io.File;
 import java.io.FileReader;

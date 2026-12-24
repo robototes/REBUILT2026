@@ -4,12 +4,12 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.sim.TalonFXSimState.MotorType;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
-import edu.wpi.first.wpilibj.util.Color;
-import edu.wpi.first.wpilibj.util.Color8Bit;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.simulation.SingleJointedArmSim;
+import org.wpilib.util.Color;
+import org.wpilib.util.Color8Bit;
 import frc.robot.util.simulation.RobotSim;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
@@ -25,7 +25,7 @@ public class HoodSim {
   private final LoggedMechanismLigament2d hoodLigament;
 
   private static final double GEAR_RATIO = 23.2727;
-  private static final double ARM_LENGTH_METERS = Units.inchesToMeters(7);
+  private static final double ARM_LENGTH_METERS = UnitConversions.inchesToMeters(7);
   private static final double STARTING_ANGLE_OFFSET = 12;
 
   public HoodSim(TalonFX hoodMotor) {
@@ -43,16 +43,16 @@ public class HoodSim {
             GEAR_RATIO,
             SingleJointedArmSim.estimateMOI(ARM_LENGTH_METERS, 1),
             ARM_LENGTH_METERS,
-            Units.degreesToRadians(-540),
-            Units.degreesToRadians(540),
+            UnitConversions.degreesToRadians(-540),
+            UnitConversions.degreesToRadians(540),
             false,
-            Units.degreesToRadians(STARTING_ANGLE_OFFSET));
+            UnitConversions.degreesToRadians(STARTING_ANGLE_OFFSET));
 
     mechanism = new LoggedMechanism2d(60, 60);
     LoggedMechanismRoot2d root = mechanism.getRoot("hoodRoot", 30, 10);
 
     hoodLigament =
-        root.append(new LoggedMechanismLigament2d("hood", 20, 0, 6, new Color8Bit(Color.kAqua)));
+        root.append(new LoggedMechanismLigament2d("hood", 20, 0, 6, new Color8Bit(Color.AQUA)));
 
     Logger.recordOutput("Hood Mechanism", mechanism);
   }
@@ -64,13 +64,13 @@ public class HoodSim {
 
     // Convert arm into motor units
     double armAngleRad = armSim.getAngleRads();
-    double motorRotations = Units.radiansToRotations(armAngleRad) * GEAR_RATIO;
+    double motorRotations = UnitConversions.radiansToRotations(armAngleRad) * GEAR_RATIO;
 
     simState.setRawRotorPosition(motorRotations);
-    simState.setRotorVelocity(Units.radiansToRotations(armSim.getVelocityRadPerSec()) * GEAR_RATIO);
+    simState.setRotorVelocity(UnitConversions.radiansToRotations(armSim.getVelocity()) * GEAR_RATIO);
 
     // Update visualization/sim
-    hoodLigament.setAngle(Units.radiansToDegrees(armAngleRad) + STARTING_ANGLE_OFFSET);
+    hoodLigament.setAngle(UnitConversions.radiansToDegrees(armAngleRad) + STARTING_ANGLE_OFFSET);
     Logger.recordOutput("Hood Mechanism", mechanism);
   }
 }

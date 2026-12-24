@@ -2,21 +2,31 @@ package frc.robot.subsystems.auto.BLine;
 
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.networktables.NetworkTableEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.units.Units;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.WaitUntilCommand;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.units.Units;
+import org.wpilib.units.measure.Distance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.WaitUntilCommand;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.lib.BLine.BLineCommands;
@@ -129,7 +139,7 @@ public class Autos {
                 (speeds) ->
                     s.drivebaseSubsystem.setControl(
                         new SwerveRequest.ApplyRobotSpeeds()
-                            .withSpeeds(ChassisSpeeds.discretize(speeds, 0.020))),
+                            .withSpeeds(ChassisVelocities.discretize(speeds, 0.020))),
                 new PIDController(3.0, 0.0, 0.0),
                 new PIDController(5.0, 0.0, 0.0),
                 new PIDController(2.0, 0.0, 0.0))
@@ -430,7 +440,7 @@ public class Autos {
    */
   private Pose2d getSelectedAutoStartingPose(boolean flipForAlliance) {
     Path startPath = getSelectedPath().copy();
-    if (flipForAlliance && DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red) {
+    if (flipForAlliance && MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
       startPath.flip();
     }
     if (isMirrored()) {

@@ -3,12 +3,12 @@ package frc.robot.subsystems.intake;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.sim.TalonFXSimState.MotorType;
-import edu.wpi.first.math.system.LinearSystem;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.simulation.FlywheelSim;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.system.LinearSystem;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.simulation.FlywheelSim;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.util.simulation.RobotSim;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
@@ -31,7 +31,7 @@ public class RollerSim extends SubsystemBase {
 
   // flywheel system variable
   LinearSystem rollerSystem =
-      LinearSystemId.createFlywheelSystem(
+      Models.angularVelocityFromPhysicalConstants(
           DCMotor.getKrakenX60(1), 0.002, ROLLERS_GEAR_RATIO); // idk how to calculate MOI
 
   public RollerSim(TalonFX leftRoller, TalonFX rightRoller) {

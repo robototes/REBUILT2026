@@ -1,20 +1,20 @@
 package frc.robot.subsystems.auto;
 
-import static edu.wpi.first.units.Units.Meters;
-import static edu.wpi.first.units.Units.MetersPerSecond;
-import static edu.wpi.first.units.Units.Radians;
+import static org.wpilib.units.Units.Meters;
+import static org.wpilib.units.Units.MetersPerSecond;
+import static org.wpilib.units.Units.Radians;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.util.FileVersionException;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTableEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.robot.Controls;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
@@ -37,10 +37,10 @@ public class AutoLogic {
 
   public enum StartPosition {
     LEFT_TRENCH(
-        "Left Trench", new Pose2d(4.013, 7.597, new Rotation2d(Units.degreesToRadians(90)))),
-    CENTER("Center", new Pose2d(3.600, 4.035, new Rotation2d(Units.degreesToRadians(0)))),
+        "Left Trench", new Pose2d(4.013, 7.597, new Rotation2d(UnitConversions.degreesToRadians(90)))),
+    CENTER("Center", new Pose2d(3.600, 4.035, new Rotation2d(UnitConversions.degreesToRadians(0)))),
     RIGHT_TRENCH(
-        "Right Trench", new Pose2d(4.013, 0.473, new Rotation2d(Units.degreesToRadians(-90)))),
+        "Right Trench", new Pose2d(4.013, 0.473, new Rotation2d(UnitConversions.degreesToRadians(-90)))),
     MISC("Misc", null);
 
     final String title;
@@ -225,7 +225,7 @@ public class AutoLogic {
       return defaultPath.getStartPose2d();
     }
 
-    return Pose2d.kZero;
+    return Pose2d.ZERO;
   }
 
   public static Command getSelectedAuto() {

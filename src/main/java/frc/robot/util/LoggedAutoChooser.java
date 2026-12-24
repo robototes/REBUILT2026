@@ -2,10 +2,15 @@ package frc.robot.util;
 
 import choreo.auto.AutoChooser;
 import choreo.auto.AutoRoutine;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.Trigger;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -37,7 +42,7 @@ public class LoggedAutoChooser {
   private final HashMap<String, Supplier<Command>> choices = new HashMap<>();
 
   /** Tracks the most recently detected Driver Station alliance. */
-  private Optional<DriverStation.Alliance> alliance = Optional.empty();
+  private Optional<Alliance> alliance = Optional.empty();
 
   /** Stores the command associated with the currently selected autonomous option. */
   private Command selectedAuto = Commands.none();
@@ -60,7 +65,7 @@ public class LoggedAutoChooser {
 
     // Detects alliance changes and refreshes the selected autonomous command.
     // Only performs this update while the robot is disabled.
-    new Trigger(() -> !DriverStation.getAlliance().equals(alliance))
+    new Trigger(() -> !MatchState.getAlliance().equals(alliance))
         .and(DriverStation::isDisabled)
         .onTrue(
             Commands.runOnce(() -> onChange(impl.get()))
@@ -89,7 +94,7 @@ public class LoggedAutoChooser {
   private void onChange(String option) {
 
     // Update the stored alliance whenever the selection is refreshed.
-    alliance = DriverStation.getAlliance();
+    alliance = MatchState.getAlliance();
 
     if (option == null) {
 
@@ -102,7 +107,7 @@ public class LoggedAutoChooser {
     Supplier<Command> supplier = choices.get(option);
 
     if (supplier == null) {
-      DriverStation.reportWarning("No supplier registered for: " + option, false);
+      DriverStationErrors.reportWarning("No supplier registered for: " + option, false);
       selectedAuto = Commands.none();
       return;
     }

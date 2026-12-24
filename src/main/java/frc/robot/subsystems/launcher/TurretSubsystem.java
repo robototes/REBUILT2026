@@ -1,6 +1,6 @@
 package frc.robot.subsystems.launcher;
 
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Volts;
 
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -9,18 +9,18 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructArrayPublisher;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.AnalogInput;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StructArrayPublisher;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.hardware.discrete.AnalogInput;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.generated.CompTunerConstants;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
@@ -110,9 +110,9 @@ public class TurretSubsystem extends SubsystemBase {
     config.CurrentLimits.SupplyCurrentLimit = SUPPLY_CURRENT_LIMIT;
     config.CurrentLimits.SupplyCurrentLimitEnable = true;
 
-    config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = Units.degreesToRotations(TURRET_MAX);
+    config.SoftwareLimitSwitch.ForwardSoftLimitThreshold = UnitConversions.degreesToRotations(TURRET_MAX);
     config.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
-    config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = Units.degreesToRotations(TURRET_MIN);
+    config.SoftwareLimitSwitch.ReverseSoftLimitThreshold = UnitConversions.degreesToRotations(TURRET_MIN);
     config.SoftwareLimitSwitch.ReverseSoftLimitEnable = true;
 
     config.Slot0.kP = kP;
@@ -136,7 +136,7 @@ public class TurretSubsystem extends SubsystemBase {
   }
 
   public void setTurretRawPosition(double pos, double FFVelocity) {
-    double feedforwardVolts = Units.radiansToRotations(FFVelocity) * kV;
+    double feedforwardVolts = UnitConversions.radiansToRotations(FFVelocity) * kV;
     Logger.recordOutput("/Turret/FF Volts", feedforwardVolts);
     turretMotor.setControl(request.withPosition(pos).withFeedForward(feedforwardVolts));
     targetPos = pos;
@@ -188,9 +188,9 @@ public class TurretSubsystem extends SubsystemBase {
           degrees = toRange(degrees, TURRET_MIN, TURRET_MAX);
 
           // Clamp to soft limits
-          degrees = MathUtil.clamp(degrees, TURRET_MIN, TURRET_MAX);
+          degrees = Math.clamp(degrees, TURRET_MIN, TURRET_MAX);
 
-          double rotations = Units.degreesToRotations(degrees);
+          double rotations = UnitConversions.degreesToRotations(degrees);
 
           turretMotor.setControl(request.withPosition(rotations).withFeedForward(0));
           targetPos = rotations;
@@ -204,25 +204,25 @@ public class TurretSubsystem extends SubsystemBase {
 
   public boolean atTarget() {
     return Math.abs(positionSignal.getValueAsDouble() - targetPos)
-        < Units.degreesToRotations(TURRET_DEGREE_TOLERANCE);
+        < UnitConversions.degreesToRotations(TURRET_DEGREE_TOLERANCE);
   }
 
   public boolean atTarget(DoubleSupplier turretTolerance) {
     return Math.abs(positionSignal.getValueAsDouble() - targetPos)
-        < Units.radiansToRotations(turretTolerance.getAsDouble());
+        < UnitConversions.radiansToRotations(turretTolerance.getAsDouble());
   }
 
   /**
    * @return the angular velocity of the turret in rad/s
    */
   public double getOmega() {
-    return Units.rotationsToRadians(velocitySignal.getValueAsDouble());
+    return UnitConversions.rotationsToRadians(velocitySignal.getValueAsDouble());
   }
 
   public Command rotateToTargetWithCalc() {
     return runEnd(
             () -> {
-              double currentDegrees = Units.rotationsToDegrees(getTurretPosition());
+              double currentDegrees = UnitConversions.rotationsToDegrees(getTurretPosition());
 
               LaunchingParameters params =
                   LaunchCalculator.getInstance().getParameters(driveTrain, this);
@@ -236,10 +236,10 @@ public class TurretSubsystem extends SubsystemBase {
                 normalizedTarget, normalizedTarget + 360, normalizedTarget - 360,
               };
               if (currentDegrees >= TURRET_MIN && currentDegrees <= TURRET_MAX) {
-                targetPos = Units.degreesToRadians(normalizedTarget);
+                targetPos = UnitConversions.degreesToRadians(normalizedTarget);
                 useNormalizedTarget = true;
               }
-              double finalTarget = MathUtil.clamp(currentDegrees, TURRET_MIN, TURRET_MAX);
+              double finalTarget = Math.clamp(currentDegrees, TURRET_MIN, TURRET_MAX);
               double bestDist = Double.MAX_VALUE;
               double bestFallbackDist = Double.MAX_VALUE;
               double fallbackTarget = 0;
@@ -260,12 +260,12 @@ public class TurretSubsystem extends SubsystemBase {
               }
 
               if (bestDist < Double.MAX_VALUE) {
-                targetPos = Units.degreesToRotations(finalTarget);
+                targetPos = UnitConversions.degreesToRotations(finalTarget);
               } else {
-                targetPos = Units.degreesToRotations(fallbackTarget);
+                targetPos = UnitConversions.degreesToRotations(fallbackTarget);
               }
 
-              // System.out.println(Units.degreesToRotations(targetPos));
+              // System.out.println(UnitConversions.degreesToRotations(targetPos));
               setTurretRawPosition(targetPos, -FFV);
             },
             () -> turretMotor.stopMotor())

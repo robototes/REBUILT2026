@@ -7,12 +7,12 @@ import com.ctre.phoenix6.controls.MotionMagicVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Current;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import org.littletonrobotics.junction.Logger;
 
@@ -143,6 +143,6 @@ public class Blocker extends SubsystemBase {
 
   public boolean isAtTarget(double pose) {
     return Math.abs(blockerMotor.getPosition().getValueAsDouble() - pose)
-        < Units.degreesToRotations(degreeTolerance);
+        < UnitConversions.degreesToRotations(degreeTolerance);
   }
 }

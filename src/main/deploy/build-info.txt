@@ -1,0 +1,18 @@
+### Project path
+/Users/ido/code/robotics/Robototes/REBUILT2026
+### Commit hash
+81b624ae
+### Refs to latest commit
+TunedPath
+### Commit time
+Mon Dec 7 19:26:47 2026 -0800
+### Commit message
+trying to fix sotm
+### Remotes
+origin	https://github.com/robototes/REBUILT2026.git (fetch)
+origin	https://github.com/robototes/REBUILT2026.git (push)
+### Changed files
+src/main/java/frc/robot/subsystems/auto/BLine/AutosCommands.java
+### Untracked files
+None
+### (END)

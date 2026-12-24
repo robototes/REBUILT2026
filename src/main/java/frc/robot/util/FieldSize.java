@@ -1,8 +1,8 @@
 package frc.robot.util;
 
-import static edu.wpi.first.units.Units.Meters;
+import static org.wpilib.units.Units.Meters;
 
-import edu.wpi.first.units.measure.Distance;
+import org.wpilib.units.measure.Distance;
 
 // This is a hack to re-expose the package-private Choreo field sizes
 public class FieldSize {

@@ -4,24 +4,29 @@
 
 package frc.robot;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.net.WebServer;
-import edu.wpi.first.util.datalog.DataLog;
-import edu.wpi.first.wpilibj.DataLogManager;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Filesystem;
-import edu.wpi.first.wpilibj.PowerDistribution;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.livewindow.LiveWindow;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.net.WebServer;
+import org.wpilib.util.datalog.DataLog;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.Filesystem;
+import org.wpilib.hardware.power.PowerDistribution;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.system.RobotController;
+import org.wpilib.system.Timer;
+import org.wpilib.livewindow.LiveWindow;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import frc.robot.Subsystems.SubsystemConstants;
 import frc.robot.sensors.LEDSubsystem;
 import frc.robot.sim.ShowVisionOnField;
@@ -131,7 +136,7 @@ public class Robot extends LoggedRobot {
 
     // Loads the field layout before auto  to prevent any delay
     AllianceUtils.getHubTranslation2d();
-    mechanismRobot = new LoggedMechanism2d(Units.inchesToMeters(30), Units.inchesToMeters(24));
+    mechanismRobot = new LoggedMechanism2d(UnitConversions.inchesToMeters(30), UnitConversions.inchesToMeters(24));
     Logger.recordOutput("Mechanism2d", mechanismRobot);
     subsystems = new Subsystems(mechanismRobot);
     autos = new Autos();
@@ -215,7 +220,7 @@ public class Robot extends LoggedRobot {
       DataLog log = DataLogManager.getLog();
       log.addSchema(Pose2d.struct);
       log.addSchema(Pose3d.struct);
-      log.addSchema(ChassisSpeeds.struct);
+      log.addSchema(ChassisVelocities.struct);
       log.addSchema(SwerveModuleState.struct);
       log.addSchema(SwerveModulePosition.struct);
     }
@@ -231,7 +236,7 @@ public class Robot extends LoggedRobot {
   @Override
   public void robotPeriodic() {
     // Resume logging every X seconds
-    double time = Timer.getFPGATimestamp();
+    double time = Timer.getMonotonicTimestamp();
     if (time - LAST_TIME >= 1) {
       LAST_TIME = time;
       DataLogManager.getLog().resume();
@@ -268,7 +273,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once each time the robot enters Disabled mode. */
   @Override
-  public void disabledInit() {
+  public void disabledStart() {
     CommandScheduler.getInstance().cancelAll();
     if (subsystems.visionSubsystem != null) {
       if (subsystems.visionSubsystem.limelightaOnline) {
@@ -290,7 +295,7 @@ public class Robot extends LoggedRobot {
   }
 
   @Override
-  public void disabledExit() {
+  public void disabledEnd() {
     if (subsystems.visionSubsystem != null) {
       if (subsystems.visionSubsystem.limelightaOnline) {
         setupLimelightForAprilTags(Hardware.LIMELIGHT_A, false);
@@ -312,7 +317,7 @@ public class Robot extends LoggedRobot {
       if (subsystems.hood.isHoodZeroed()) {
         subsystems.hood.setHoodPosition(0);
       } else {
-        DriverStation.reportWarning(
+        DriverStationErrors.reportWarning(
             "Attempted to set hood position although it hasn't been zeroed", false);
       }
     }
@@ -338,7 +343,7 @@ public class Robot extends LoggedRobot {
 
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
   @Override
-  public void autonomousInit() {
+  public void autonomousStart() {
 
     subsystems.ledSubsystem.setMode(LEDSubsystem.LEDMode.RAINBOW);
     if (autos.selectedCommand() != null) {
@@ -379,7 +384,7 @@ public class Robot extends LoggedRobot {
   }
 
   @Override
-  public void teleopInit() {
+  public void teleopStart() {
     CommandScheduler.getInstance().cancelAll();
     // This makes sure that the autonomous stops running when
     // teleop starts running. If you want the autonomous to
@@ -400,23 +405,23 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once when teleop mode is exited. */
   @Override
-  public void teleopExit() {
+  public void teleopEnd() {
     limelightsRecord();
   }
 
   @Override
-  public void testInit() {
+  public void utilityStart() {
     // Cancels all running commands at the start of test mode.
     CommandScheduler.getInstance().cancelAll();
   }
 
   /** This function is called periodically during test mode. */
   @Override
-  public void testPeriodic() {}
+  public void utilityPeriodic() {}
 
   /** This function is called once when the robot is first started up. */
   @Override
-  public void simulationInit() {
+  public void simulationStart() {
     subsystems.hood.zero();
   }
 

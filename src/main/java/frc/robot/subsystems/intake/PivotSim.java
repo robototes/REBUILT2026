@@ -4,11 +4,11 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.sim.TalonFXSimState.MotorType;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.simulation.SingleJointedArmSim;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.simulation.SingleJointedArmSim;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.util.simulation.RobotSim;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
@@ -25,7 +25,7 @@ public class PivotSim extends SubsystemBase {
 
   // physical specs
   private static final double PIVOT_GEAR_RATIO = 36.0;
-  private static final double ARM_LENGTH_METERS = Units.inchesToMeters(11.598);
+  private static final double ARM_LENGTH_METERS = UnitConversions.inchesToMeters(11.598);
   private static final double ARM_START_POS = 45; // starting position
 
   public PivotSim(TalonFX pivotMotor) {
@@ -41,10 +41,10 @@ public class PivotSim extends SubsystemBase {
             PIVOT_GEAR_RATIO,
             SingleJointedArmSim.estimateMOI(ARM_LENGTH_METERS, 2),
             ARM_LENGTH_METERS, // length
-            Units.degreesToRadians(-120), // minimum arm angle
-            Units.degreesToRadians(120), // maximum arm angle
+            UnitConversions.degreesToRadians(-120), // minimum arm angle
+            UnitConversions.degreesToRadians(120), // maximum arm angle
             false,
-            Units.degreesToRadians(ARM_START_POS)); // starting arm angle
+            UnitConversions.degreesToRadians(ARM_START_POS)); // starting arm angle
 
     // update sim state and some configs
     intakeArmSimState = pivotMotor.getSimState();
@@ -64,14 +64,14 @@ public class PivotSim extends SubsystemBase {
     intakeArmSim.update(RobotSim.UPDATE_S);
 
     double angleRads = intakeArmSim.getAngleRads();
-    double motorRotations = Units.radiansToRotations(angleRads) * PIVOT_GEAR_RATIO;
+    double motorRotations = UnitConversions.radiansToRotations(angleRads) * PIVOT_GEAR_RATIO;
 
     intakeArmSimState.setRawRotorPosition(motorRotations);
     intakeArmSimState.setRotorVelocity(
-        Units.radiansToRotations(intakeArmSim.getVelocityRadPerSec()) * PIVOT_GEAR_RATIO);
+        UnitConversions.radiansToRotations(intakeArmSim.getVelocity()) * PIVOT_GEAR_RATIO);
 
     // update sim
-    arm.setAngle(Units.radiansToDegrees(angleRads) + ARM_START_POS);
+    arm.setAngle(UnitConversions.radiansToDegrees(angleRads) + ARM_START_POS);
     Logger.recordOutput("Pivot", mech);
   }
 }

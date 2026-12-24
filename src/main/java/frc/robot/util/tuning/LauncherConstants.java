@@ -1,11 +1,11 @@
 package frc.robot.util.tuning;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
+import org.wpilib.math.kinematics.ChassisVelocities;
 import frc.robot.util.AllianceUtils;
 import frc.robot.util.GetTargetFromPose;
 import org.littletonrobotics.junction.Logger;
@@ -175,17 +175,17 @@ public class LauncherConstants {
 
   // Move a target a set time in the future along a velocity defined by fieldSpeeds
   // public static Translation2d predictTargetPos(
-  //     Translation2d target, ChassisSpeeds fieldSpeeds, double timeOfFlight) {
-  //   double predictedX = target.getX() - fieldSpeeds.vxMetersPerSecond * timeOfFlight;
-  //   double predictedY = target.getY() - fieldSpeeds.vyMetersPerSecond * timeOfFlight;}
+  //     Translation2d target, ChassisVelocities fieldSpeeds, double timeOfFlight) {
+  //   double predictedX = target.getX() - fieldSpeeds.vx * timeOfFlight;
+  //   double predictedY = target.getY() - fieldSpeeds.vy * timeOfFlight;}
 
   // finds angular speed using velocity = angular rotation * radius
   // radius is launcher offset from center of robot
   // then converts angular speed into tangent velocity
-  public static Translation2d angularVelocity(Pose2d robot, ChassisSpeeds fieldSpeeds) {
+  public static Translation2d angularVelocity(Pose2d robot, ChassisVelocities fieldSpeeds) {
     Translation2d angle = LAUNCHER_OFFSET.getTranslation().rotateBy(robot.getRotation());
     double angleVelocitySpeed =
-        (fieldSpeeds.omegaRadiansPerSecond * LAUNCHER_OFFSET.getTranslation().getNorm());
+        (fieldSpeeds.omega * LAUNCHER_OFFSET.getTranslation().getNorm());
     double vx = -angle.getY() * angleVelocitySpeed;
     double vy = angle.getX() * angleVelocitySpeed;
     return new Translation2d(vx, vy);
@@ -193,17 +193,17 @@ public class LauncherConstants {
 
   // predicts fuel landing spot based on time, robot aim, robot velocity
   public static Translation2d predictTargetPos(
-      Translation2d target, ChassisSpeeds fieldSpeeds, Double timeOfFlight, Pose2d robot) {
+      Translation2d target, ChassisVelocities fieldSpeeds, Double timeOfFlight, Pose2d robot) {
     Translation2d angularVelocity = angularVelocity(robot, fieldSpeeds);
-    double vx = fieldSpeeds.vxMetersPerSecond + angularVelocity.getX();
-    double vy = fieldSpeeds.vyMetersPerSecond + angularVelocity.getY();
+    double vx = fieldSpeeds.vx + angularVelocity.getX();
+    double vy = fieldSpeeds.vy + angularVelocity.getY();
     double predictedX = target.getX() - vx * timeOfFlight;
     double predictedY = target.getY() - vy * timeOfFlight;
     return new Translation2d(predictedX, predictedY);
   }
 
   public static Translation2d iterativeMovingShotFromFunnelClearance(
-      Pose2d robot, ChassisSpeeds fieldSpeeds, Translation2d target, int iterations) {
+      Pose2d robot, ChassisVelocities fieldSpeeds, Translation2d target, int iterations) {
     // Perform initial estimation (assuming unmoving robot) to get time of flight estimate
     double distance = launcherFromRobot(robot).getDistance(target);
     double timeOfFlight = getTimeFromDistance(distance);

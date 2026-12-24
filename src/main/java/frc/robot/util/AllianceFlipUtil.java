@@ -1,14 +1,24 @@
 package frc.robot.util;
 
 import choreo.util.ChoreoAllianceFlipUtil;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rectangle2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rectangle2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -20,8 +30,8 @@ public class AllianceFlipUtil {
   public static final double FIELD_LENGTH = FieldSize.FIELD_LENGTH_M;
 
   public static boolean isRedAlliance() {
-    var alliance = DriverStation.getAlliance();
-    return alliance.isPresent() && alliance.get() == DriverStation.Alliance.Red;
+    var alliance = MatchState.getAlliance();
+    return alliance.isPresent() && alliance.get() == Alliance.RED;
   }
 
   public static Translation2d flipTranslation(Translation2d t) {
@@ -43,8 +53,8 @@ public class AllianceFlipUtil {
   public static Command command(Command blueCommand, Command redCommand, Command neitherCommand) {
     var options =
         Map.of(
-            Optional.of(Alliance.Red), redCommand,
-            Optional.of(Alliance.Blue), blueCommand,
+            Optional.of(Alliance.RED), redCommand,
+            Optional.of(Alliance.BLUE), blueCommand,
             Optional.empty(), neitherCommand);
 
     return Commands.select(options, DriverStation::getAlliance);
@@ -55,8 +65,8 @@ public class AllianceFlipUtil {
     neitherCommand.addRequirements(blueCommand.getRequirements());
     var options =
         Map.of(
-            Optional.of(Alliance.Red), redCommand,
-            Optional.of(Alliance.Blue), blueCommand,
+            Optional.of(Alliance.RED), redCommand,
+            Optional.of(Alliance.BLUE), blueCommand,
             Optional.empty(), neitherCommand);
 
     return Commands.select(options, DriverStation::getAlliance);
@@ -64,7 +74,7 @@ public class AllianceFlipUtil {
 
   public static <T> Supplier<T> constant(T blue, T red) {
     return () ->
-        DriverStation.getAlliance().orElse(Alliance.Blue).equals(Alliance.Blue) ? blue : red;
+        MatchState.getAlliance().orElse(Alliance.BLUE).equals(Alliance.BLUE) ? blue : red;
   }
 
   public static Supplier<Rotation2d> flipped(Rotation2d blue) {

@@ -1,10 +1,17 @@
 package frc.robot.subsystems.auto.BLine;
 
-import edu.wpi.first.networktables.NetworkTableEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
 import frc.robot.lib.BLine.BLineField;
 import frc.robot.lib.BLine.Path;
 import java.util.List;
@@ -92,7 +99,7 @@ public class BLinesField {
   public void update(Path autoPath, Autos autos) {
 
     fieldPoseStart.setRobotPose(autoPath.getStartPose());
-    if (DriverStation.isEnabled()) {
+    if (RobotState.isEnabled()) {
       return;
     }
 

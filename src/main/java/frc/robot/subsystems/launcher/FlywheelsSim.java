@@ -2,12 +2,12 @@ package frc.robot.subsystems.launcher;
 
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.sim.TalonFXSimState;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.simulation.FlywheelSim;
-import edu.wpi.first.wpilibj.util.Color;
-import edu.wpi.first.wpilibj.util.Color8Bit;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.simulation.FlywheelSim;
+import org.wpilib.util.Color;
+import org.wpilib.util.Color8Bit;
 import frc.robot.util.simulation.RobotSim;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
@@ -40,7 +40,7 @@ public class FlywheelsSim {
     // Physics model
     flywheelSim =
         new FlywheelSim(
-            LinearSystemId.createFlywheelSystem(DCMotor.getKrakenX60(2), MOI, GEAR_RATIO),
+            Models.angularVelocityFromPhysicalConstants(DCMotor.getKrakenX60(2), MOI, GEAR_RATIO),
             DCMotor.getKrakenX60(2), // two motors total
             1);
 
@@ -48,7 +48,7 @@ public class FlywheelsSim {
     LoggedMechanismRoot2d root = mech.getRoot("flywheelRoot", 20, 20);
 
     wheelLigament =
-        root.append(new LoggedMechanismLigament2d("wheel", 2, 0, 10, new Color8Bit(Color.kCoral)));
+        root.append(new LoggedMechanismLigament2d("wheel", 2, 0, 10, new Color8Bit(Color.CORAL)));
 
     Logger.recordOutput("Flywheels", mech);
   }

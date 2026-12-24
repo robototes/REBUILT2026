@@ -11,10 +11,10 @@
 
 package frc.robot.sim.visionproducers;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.util.Units;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.util.UnitConversions;
 import java.util.List;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
@@ -180,9 +180,9 @@ public class PhotonToLimelightConverter {
     botpose[0] = robotPose.getX();
     botpose[1] = robotPose.getY();
     botpose[2] = robotPose.getZ();
-    botpose[3] = Units.radiansToDegrees(robotPose.getRotation().getX()); // roll
-    botpose[4] = Units.radiansToDegrees(robotPose.getRotation().getY()); // pitch
-    botpose[5] = Units.radiansToDegrees(robotPose.getRotation().getZ()); // yaw
+    botpose[3] = UnitConversions.radiansToDegrees(robotPose.getRotation().getX()); // roll
+    botpose[4] = UnitConversions.radiansToDegrees(robotPose.getRotation().getY()); // pitch
+    botpose[5] = UnitConversions.radiansToDegrees(robotPose.getRotation().getZ()); // yaw
 
     // Latency (index 6)
     botpose[6] = totalLatencyMs;
@@ -252,7 +252,7 @@ public class PhotonToLimelightConverter {
     double[] botposeRed = botpose.clone();
     botposeRed[0] = fieldLength - robotPose.getX();
     botposeRed[1] = fieldWidth - robotPose.getY();
-    double yawDeg = Units.radiansToDegrees(robotPose.getRotation().getZ());
+    double yawDeg = UnitConversions.radiansToDegrees(robotPose.getRotation().getZ());
     botposeRed[5] = MathUtil.inputModulus(yawDeg - 180, -180, 180);
     data.botposeWpiRed = botposeRed;
   }
@@ -263,9 +263,9 @@ public class PhotonToLimelightConverter {
       transform.getX(),
       transform.getY(),
       transform.getZ(),
-      Units.radiansToDegrees(transform.getRotation().getX()),
-      Units.radiansToDegrees(transform.getRotation().getY()),
-      Units.radiansToDegrees(transform.getRotation().getZ())
+      UnitConversions.radiansToDegrees(transform.getRotation().getX()),
+      UnitConversions.radiansToDegrees(transform.getRotation().getY()),
+      UnitConversions.radiansToDegrees(transform.getRotation().getZ())
     };
   }
 }

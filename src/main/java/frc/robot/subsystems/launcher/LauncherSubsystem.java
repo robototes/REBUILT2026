@@ -1,11 +1,11 @@
 package frc.robot.subsystems.launcher;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.Subsystems;
 import frc.robot.subsystems.launcher.LaunchCalculator.LaunchingParameters;
 import frc.robot.util.GetTargetFromPose;
@@ -81,9 +81,9 @@ public class LauncherSubsystem extends SubsystemBase {
         s.turretSubsystem.atTarget(
             () ->
                 Math.min(
-                    Units.degreesToRadians(20),
+                    UnitConversions.degreesToRadians(20),
                     Math.max(
-                        Units.degreesToRadians(4),
+                        UnitConversions.degreesToRadians(4),
                         Math.atan(0.3 / LauncherConstants.distToHub()))));
     Logger.recordOutput("AutoAim/turretAtTarget", turretAtTarget);
 

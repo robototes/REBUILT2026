@@ -1,13 +1,20 @@
 package frc.robot.subsystems.auto;
 
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.networktables.NetworkTableEntry;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.Timer;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
@@ -34,7 +41,7 @@ public class AutonomousField {
 
     return () -> {
       autonomousField.update(AutoLogic.getSelectedAutoName());
-      SmartDashboard.putNumber(
+      Telemetry.log(
           "Est. Time (s)", Math.round(autonomousField.autoTotalTime() * 100.0) / 100.0);
     };
   }
@@ -88,7 +95,7 @@ public class AutonomousField {
 
   public Pose2d getUpdatedPose(String autoName) {
     double speed = speedMultiplier.getAsDouble();
-    double fpgaTime = Timer.getFPGATimestamp();
+    double fpgaTime = Timer.getMonotonicTimestamp();
 
     if (lastName.isEmpty() || !lastName.get().equals(autoName)) {
       lastName = Optional.of(autoName);
@@ -103,7 +110,7 @@ public class AutonomousField {
       if (autoData.getStartingPose() != null) {
         return autoData.getStartingPose();
       }
-      return Pose2d.kZero;
+      return Pose2d.ZERO;
     }
 
     lastTrajectoryTimeOffset += (fpgaTime - lastFPGATime) * speed;
@@ -129,7 +136,7 @@ public class AutonomousField {
       return;
     }
 
-    if (DriverStation.isEnabled()) {
+    if (RobotState.isEnabled()) {
       lastName = Optional.empty();
       return;
     }

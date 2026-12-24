@@ -1,24 +1,29 @@
 package frc.robot.util;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.command2.button.Trigger;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 public class GetTargetFromPose {
-  private static AprilTagFieldLayout aprilTagFieldLayout =
-      AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded);
+  private static Field aprilTagFieldLayout =
+      Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
   // Robot with bumpers is 36.875 inches by 30.750 inches
   private static Transform2d robotOffsetFromTag =
       new Transform2d(
-          new Translation2d(Units.inchesToMeters(30.750 / 2), 0), Rotation2d.fromDegrees(180));
+          new Translation2d(UnitConversions.inchesToMeters(30.750 / 2), 0), Rotation2d.fromDegrees(180));
   private static Pose2d redHub =
       aprilTagFieldLayout.getTagPose(10).get().toPose2d().plus(robotOffsetFromTag);
   private static Pose2d blueHub =
@@ -29,10 +34,10 @@ public class GetTargetFromPose {
   private static final Translation2d pointRightFieldTop = new Translation2d(14, 6);
   private static final Translation2d pointRightFieldBottom = new Translation2d(14, 2);
 
-  private static final double fieldLength = Units.inchesToMeters(651.2);
-  private static final double fieldWidth = Units.inchesToMeters(317.7);
-  private static final double allianceLineX = Units.inchesToMeters(158.6);
-  private static final double robotOffset = Units.inchesToMeters(15);
+  private static final double fieldLength = UnitConversions.inchesToMeters(651.2);
+  private static final double fieldWidth = UnitConversions.inchesToMeters(317.7);
+  private static final double allianceLineX = UnitConversions.inchesToMeters(158.6);
+  private static final double robotOffset = UnitConversions.inchesToMeters(15);
 
   // BALLING INSTRUCTIONS
   // ONLY USE THIS FOR A BASKETBALL HOOP. If you want to score into a cardboard box dont use this
@@ -99,7 +104,7 @@ public class GetTargetFromPose {
   public static Trigger autoShoot(CommandSwerveDrivetrain drivetrain) {
     return new Trigger(
         () -> {
-          if (DriverStation.isAutonomousEnabled()) return false;
+          if (RobotState.isAutonomousEnabled()) return false;
           if (BALLING.get()) return false;
 
           var shiftInfo = HubShiftUtil.getShiftedShiftInfo();

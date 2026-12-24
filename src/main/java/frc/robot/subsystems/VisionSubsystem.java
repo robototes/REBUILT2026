@@ -2,25 +2,27 @@ package frc.robot.subsystems;
 
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.FieldObject2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.fields.Field;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.system.Timer;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.smartdashboard.FieldObject2d;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.sim.ShowVisionOnField;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
@@ -110,15 +112,15 @@ public class VisionSubsystem extends SubsystemBase {
           -0.076,
           0.311,
           0.274,
-          new Rotation3d(0, Units.degreesToRadians(-20), Units.degreesToRadians(90)));
+          new Rotation3d(0, UnitConversions.degreesToRadians(-20), UnitConversions.degreesToRadians(90)));
   public static final Transform3d COMP_BOT_FRONT_CAMERA =
-      new Transform3d(0.295, -0.288, 0.273, new Rotation3d(0, Units.degreesToRadians(-20), 0));
+      new Transform3d(0.295, -0.288, 0.273, new Rotation3d(0, UnitConversions.degreesToRadians(-20), 0));
   public static final Transform3d COMP_BOT_RIGHT_CAMERA =
       new Transform3d(
           0.212,
           -0.371,
           0.273,
-          new Rotation3d(0, Units.degreesToRadians(-20), Units.degreesToRadians(-90)));
+          new Rotation3d(0, UnitConversions.degreesToRadians(-20), UnitConversions.degreesToRadians(-90)));
   private final Field2d robotField;
   private final FieldObject2d rawVisionFieldObject;
   private final LoggedNetworkBoolean disableVision =
@@ -137,7 +139,7 @@ public class VisionSubsystem extends SubsystemBase {
   private CommandSwerveDrivetrain drivetrain;
 
   private record VisionPoseTracking(
-      SwerveDriveState swerveState, ChassisSpeeds swerveSpeeds, Pose3d drivePose3d) {}
+      SwerveDriveState swerveState, ChassisVelocities swerveSpeeds, Pose3d drivePose3d) {}
 
   private VisionPoseTracking visionPoseTracking;
   private ShowVisionOnField m_showVisionOnField;
@@ -246,11 +248,11 @@ public class VisionSubsystem extends SubsystemBase {
     if (!MathUtil.isNear(
             0,
             estimate.pose3d.getRotation().getX(),
-            Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
+            UnitConversions.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
         || !MathUtil.isNear(
             0,
             estimate.pose3d.getRotation().getY(),
-            Units.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
+            UnitConversions.degreesToRadians(VisionConstants.ROTATION_TOLERANCE))
         || (lastFieldPose != null && lastFieldPose.equals(visionPose2d))) {
       publishDiagnostics(
           estimate, visionPose2d, camera, "impossible-rotation or height", cameraName);
@@ -339,17 +341,17 @@ public class VisionSubsystem extends SubsystemBase {
 
   private boolean isUnderDefense(VisionPoseTracking visionPoseTracking) {
     if (visionPoseTracking == null) return false;
-    ChassisSpeeds speeds = visionPoseTracking.swerveSpeeds;
+    ChassisVelocities speeds = visionPoseTracking.swerveSpeeds;
 
-    double omega = Math.abs(speeds.omegaRadiansPerSecond);
-    double wheelSpeed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    double omega = Math.abs(speeds.omega);
+    double wheelSpeed = Math.hypot(speeds.vx, speeds.vy);
     boolean likelySpun =
         omega > VisionConstants.DEFENSE_SPIN_OMEGA
             && wheelSpeed < VisionConstants.DEFENSE_SPIN_MAX_TRANSLATION;
 
     boolean positionDiverged = false;
     if (lastFieldPose != null) {
-      double timeSinceVision = Timer.getFPGATimestamp() - lastTimestampSeconds;
+      double timeSinceVision = Timer.getMonotonicTimestamp() - lastTimestampSeconds;
       Pose2d drivePose = visionPoseTracking.drivePose3d.toPose2d();
       double disagreement = lastFieldPose.getTranslation().getDistance(drivePose.getTranslation());
       double expectedDrift =
@@ -408,7 +410,7 @@ public class VisionSubsystem extends SubsystemBase {
    * SPREAD_REJECT+1 if any tag ID is unknown (immediate hard reject).
    */
   private double getMultiTagSpread(
-      RawFiducial[] fiducials, Pose3d reportedPose, AprilTagFieldLayout aprilTagFieldLayout) {
+      RawFiducial[] fiducials, Pose3d reportedPose, Field aprilTagFieldLayout) {
     if (aprilTagFieldLayout == null || fiducials == null || fiducials.length < 2) return 0.0;
 
     double sumSqErr = 0;
@@ -570,7 +572,7 @@ public class VisionSubsystem extends SubsystemBase {
   }
 
   public double getTimeSinceLastReading() {
-    return Timer.getFPGATimestamp() - lastTimestampSeconds;
+    return Timer.getMonotonicTimestamp() - lastTimestampSeconds;
   }
 
   public double getDistanceToTargetViaPoseEstimation(Pose2d yourPose, Pose2d targetPose) {
@@ -600,7 +602,7 @@ public class VisionSubsystem extends SubsystemBase {
     long lastChange = table.getEntry("hb").getLastChange();
     if (lastChange == 0) return false;
     double lastChangeSecs = lastChange / 1_000_000.0;
-    return (Timer.getFPGATimestamp() - lastChangeSecs) < VisionConstants.STALENESS_THRESHOLD;
+    return (Timer.getMonotonicTimestamp() - lastChangeSecs) < VisionConstants.STALENESS_THRESHOLD;
   }
 
   private double getVisionPoseError(Pose2d visionPose2d, double timestampSeconds) {
