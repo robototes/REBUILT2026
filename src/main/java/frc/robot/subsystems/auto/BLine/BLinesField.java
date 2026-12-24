@@ -1,16 +1,17 @@
 package frc.robot.subsystems.auto.BLine;
 
-import org.wpilib.tunable.Tunables;
-import org.wpilib.networktables.NetworkTableEntry;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.smartdashboard.Field2d;
 import bline.field.BLineField;
 import bline.path.Path;
+import frc.robot.util.AllianceFlipUtil;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.tunable.Tunables;
 
 public class BLinesField {
   private static final double DEFAULT_PLAYBACK_SPEED = 1.0;
@@ -35,13 +36,19 @@ public class BLinesField {
     Tunables.publish("SmartDashboard/Start pose", autonomousField.getStartPose());
 
     return () -> {
+      if (RobotState.isEnabled()) return;
+      boolean flip = AllianceFlipUtil.isRedAlliance();
+      boolean mirror = autos.isMirrored();
       List<Path> selectedPaths = autos.getSelectedPaths();
 
-      for (Path path : selectedPaths) {
-        BLineField.drawPath(field, "Preview", path);
+      /* Transform copies so dashboard refreshes never alter the paths used by the follower.
+       * Only the first leg supplies the starting pose for a multi-leg routine. */
+      for (int i = 0; i < selectedPaths.size(); i++) {
+        Path preview = Autos.transformedPath(selectedPaths.get(i), flip, mirror);
+        if (!preview.isValid()) continue;
+        BLineField.drawPath(field, "Preview", preview);
+        if (i == 0) autonomousField.getStartPose().setRobotPose(preview.getStartPose());
       }
-
-      autonomousField.update(autos.getSelectedPath(), autos);
     };
   }
 
@@ -84,24 +91,4 @@ public class BLinesField {
   public Field2d getStartPose() {
     return fieldPoseStart;
   }
-
-  /* ---------------- Pose update ---------------- */
-
-  /* ---------------- Periodic update ---------------- */
-
-  public void update(Path autoPath, Autos autos) {
-
-    fieldPoseStart.setRobotPose(autoPath.getStartPose());
-    if (RobotState.isEnabled()) {
-      return;
-    }
-
-    if (!autoPath.isValid()) {
-
-      return;
-    }
-  }
-
-  /* ---------------- Timing ---------------- */
-
 }
