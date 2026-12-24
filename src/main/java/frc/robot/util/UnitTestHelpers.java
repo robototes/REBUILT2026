@@ -1,8 +1,5 @@
 package frc.robot.util;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.wpilib.util.struct.parser.ParseException;
 import frc.robot.subsystems.auto.BLine.Autos;
 import java.io.File;
@@ -79,18 +76,6 @@ public class UnitTestHelpers {
         collectJsonFiles(file, jsonFiles);
       }
     }
-  }
-
-  // Source - https://stackoverflow.com/a/68606076
-  // Posted by Aman Garg
-  // Retrieved 2026-06-28, License - CC BY-SA 4.0
-
-  @SuppressWarnings("unchecked")
-  public static Object getObjectFromJsonFile(String jsonData, Class classObject) {
-    Gson gson = new Gson();
-    JsonParser parser = new JsonParser();
-    JsonObject object = (JsonObject) parser.parse(jsonData);
-    return gson.fromJson(object, classObject);
   }
 
   // Source - https://stackoverflow.com/a/42440060

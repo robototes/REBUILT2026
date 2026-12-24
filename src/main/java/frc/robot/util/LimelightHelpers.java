@@ -32,6 +32,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * Networks, and standard color/retroreflective tracking.
  */
 public class LimelightHelpers {
+  /** NT local time is in nanoseconds. The camera reports capture latency in milliseconds. */
+  static double captureTimeSeconds(long timestampNanos, double latencyMillis) {
+    return timestampNanos / 1_000_000_000.0 - latencyMillis / 1_000.0;
+  }
+
 
   private static final Map<String, DoubleArrayEntry> doubleArrayEntries = new ConcurrentHashMap<>();
 
@@ -895,8 +900,7 @@ public class LimelightHelpers {
     double tagDist = extractArrayEntry(poseArray, 9);
     double tagArea = extractArrayEntry(poseArray, 10);
 
-    // Convert server timestamp from microseconds to seconds and adjust for latency
-    double adjustedTimestamp = (timestamp / 1000000.0) - (latency / 1000.0);
+    double adjustedTimestamp = LimelightHelpers.captureTimeSeconds(timestamp, latency);
 
     int valsPerFiducial = 7;
     int expectedTotalVals = 11 + valsPerFiducial * tagCount;

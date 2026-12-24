@@ -11,10 +11,14 @@ import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.DriverStation;
 
 public final class AllianceUtils {
-  // AprilTag field layout for this year
-  public static final Field FIELD_LAYOUT =
-      // Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
-      Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+  public static final Field FIELD_LAYOUT = loadField();
+
+  private static Field loadField() {
+    // Match Limelight wpiblue and the coordinates in our 2026 autonomous paths.
+    Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+    field.setOrigin(Field.OriginPosition.BLUE_ALLIANCE_WALL_RIGHT_SIDE);
+    return field;
+  }
 
   private static final Translation2d REDHUB_TRANSLATION2D =
       FIELD_LAYOUT

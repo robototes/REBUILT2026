@@ -58,7 +58,6 @@ dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
-    implementation 'com.google.code.gson:gson:2.13.2'
     implementation('com.googlecode.json-simple:json-simple:1.1.1') { transitive = false }
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.21.2'
 

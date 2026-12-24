@@ -1,7 +1,7 @@
 package frc.robot.sim.visionproducers;
 
 import org.wpilib.fields.Field;
-import org.wpilib.fields.Fields;
+import frc.robot.util.AllianceUtils;
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.geometry.Rotation3d;
@@ -14,8 +14,7 @@ import frc.robot.subsystems.VisionSubsystem;
 public class VisionSimConstants {
 
   // The layout of the AprilTags on the field (shared by all cameras)
-  public static final Field kTagLayout =
-      Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+  public static final Field kTagLayout = AllianceUtils.FIELD_LAYOUT;
 
   // The standard deviations of our vision estimated poses, which affect correction rate
   // (Fake values. Experiment and determine estimation noise on an actual robot.)

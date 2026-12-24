@@ -28,7 +28,10 @@ public class RobotSim {
         SIM_ROBOT_LENGTH_M,
         SIM_ROBOT_BUMPER_HEIGHT,
         () -> drive.getState().Pose,
-        () -> drive.getState().Velocity);
+        () -> {
+          var state = drive.getState();
+          return state.Velocity.toFieldRelative(state.Pose.getRotation());
+        });
     fuelSim.registerIntake(0.1, 0.2, 0.1, 0.746, () -> true);
     scorePublisher =
         NetworkTableInstance.getDefault()

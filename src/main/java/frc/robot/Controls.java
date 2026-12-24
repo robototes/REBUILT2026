@@ -222,7 +222,7 @@ public class Controls {
     // $VISIONSIM - Bumper buttons
     if (Robot.isSimulation()) {
       Tunables.publish(
-          "Sim/Reset to Start Pose",
+          "SmartDashboard/Sim/Reset to Start Pose",
           s.drivebaseSubsystem
               .runOnce(
                   () -> m_simWrapper.cycleResetPosition(Robot.autos.getSelectedAutoStartingPose()))

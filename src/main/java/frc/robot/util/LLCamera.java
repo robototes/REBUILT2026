@@ -157,8 +157,7 @@ public class LLCamera {
     double tagDist = LimelightHelpers.extractArrayEntry(poseArray, 9);
     double tagArea = LimelightHelpers.extractArrayEntry(poseArray, 10);
 
-    // Convert server timestamp from microseconds to seconds and adjust for latency
-    double adjustedTimestamp = (timestamp / 1000000.0) - (latency / 1000.0);
+    double adjustedTimestamp = LimelightHelpers.captureTimeSeconds(timestamp, latency);
 
     RawFiducial[] rawFiducials = new RawFiducial[tagCount];
     int valsPerFiducial = 7;

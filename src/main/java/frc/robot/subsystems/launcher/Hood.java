@@ -130,6 +130,7 @@ public class Hood extends SubsystemBase {
 
   @Override
   public void periodic() {
+    targetPosition.periodic();
     StatusSignal.refreshAll(position, hoodStatorCurrent, hoodSupplyCurrent);
     Logger.recordOutput("Hood/position", position.getValueAsDouble());
     Logger.recordOutput("Hood/statorCurrent", hoodStatorCurrent.getValueAsDouble());

@@ -30,8 +30,8 @@ public class AutonomousField {
     AutonomousField autonomousField =
         new AutonomousField(() -> speedMultiplier.getDouble(DEFAULT_PLAYBACK_SPEED));
 
-    Tunables.publish("Selected auto", autonomousField.getField());
-    Tunables.publish("Start pose", autonomousField.getStartPose());
+    Tunables.publish("SmartDashboard/Selected auto", autonomousField.getField());
+    Tunables.publish("SmartDashboard/Start pose", autonomousField.getStartPose());
 
     return () -> {
       autonomousField.update(AutoLogic.getSelectedAutoName());

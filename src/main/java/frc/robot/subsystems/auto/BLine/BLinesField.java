@@ -31,8 +31,8 @@ public class BLinesField {
     BLinesField autonomousField =
         new BLinesField(() -> speedMultiplier.getDouble(DEFAULT_PLAYBACK_SPEED));
 
-    // Tunables.publish("Selected auto", getField());
-    Tunables.publish("Start pose", autonomousField.getStartPose());
+    // Tunables.publish("SmartDashboard/Selected auto", getField());
+    Tunables.publish("SmartDashboard/Start pose", autonomousField.getStartPose());
 
     return () -> {
       List<Path> selectedPaths = autos.getSelectedPaths();

@@ -5,7 +5,7 @@ import org.wpilib.tunable.Tunables;
 /** AdvantageKit records and replays selections through the WPILib tunable backend. */
 public class CustomLoggedDashboardChooser<V> extends CustomSendableChooser<V> {
   public CustomLoggedDashboardChooser(String key) {
-    Tunables.publish(key, this);
+    Tunables.publish("SmartDashboard/" + key, this);
   }
 
   public void clearOptions() {

@@ -185,6 +185,7 @@ public class Flywheels extends SubsystemBase {
 
   @Override
   public void periodic() {
+    targetVelocity.periodic();
     StatusSignal.refreshAll(
         flywheelOneRPS,
         flywheelOneSupplyCurrent,

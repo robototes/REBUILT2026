@@ -148,7 +148,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     // TODO: Log this with Telemetry WPILib 2027 no support or workaround from advantage kit
     robotField = new Field2d();
-    Tunables.publish("Field", robotField);
+    Tunables.publish("SmartDashboard/Field", robotField);
     rawVisionFieldObject = robotField.getObject("RawVision");
 
     Logger.recordOutput("vision/limelight-a_Last timestamp", 0.0);
@@ -600,7 +600,7 @@ public class VisionSubsystem extends SubsystemBase {
     if (table == null) return false;
     long lastChange = table.getEntry("hb").getLastChange();
     if (lastChange == 0) return false;
-    double lastChangeSecs = lastChange / 1_000_000.0;
+    double lastChangeSecs = lastChange / 1_000_000_000.0;
     return (Timer.getMonotonicTimestamp() - lastChangeSecs) < VisionConstants.STALENESS_THRESHOLD;
   }
 

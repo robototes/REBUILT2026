@@ -2,7 +2,6 @@ package frc.robot.util;
 
 import org.wpilib.tunable.Tunables;
 import org.wpilib.fields.Field;
-import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
@@ -14,8 +13,7 @@ import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
 import org.wpilib.tunable.TunableBoolean;
 
 public class GetTargetFromPose {
-  private static Field aprilTagFieldLayout =
-      Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+  private static final Field aprilTagFieldLayout = AllianceUtils.FIELD_LAYOUT;
   // Robot with bumpers is 36.875 inches by 30.750 inches
   private static Transform2d robotOffsetFromTag =
       new Transform2d(

@@ -9,36 +9,35 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.inputs.LoggableInputs;
 
 /** Manages a number value published to the root table of NT. */
-public class CustomLoggedNetworkNumber implements DoubleSupplier {
+public class CustomLoggedNetworkNumber implements DoubleSupplier, LoggableInputs {
   private final String key;
   private final DoubleEntry entry;
   private double defaultValue = 0.0;
-  private double value;
+  private TimestampedDouble sample;
 
   /**
    * Creates a new CustomLoggedNetworkNumber, for handling a number input sent via NetworkTables.
    *
    * @param key The key for the number, published to the root table of NT or
-   *     "/DashboardInputs/{key}" when logged.
+   *     "/NetworkInputs/{key}" when logged.
    */
   public CustomLoggedNetworkNumber(String key) {
     this.key = key.startsWith("/") ? key.substring(1) : key;
     this.entry = NetworkTableInstance.getDefault().getDoubleTopic(key).getEntry(0.0);
-    this.value = defaultValue;
-    DashboardInputs.register(this::periodic);
+    this.sample = new TimestampedDouble(0, 0, defaultValue);
   }
 
   /**
    * Creates a new CustomLoggedNetworkNumber, for handling a number input sent via NetworkTables.
    *
    * @param key The key for the number, published to the root table of NT or
-   *     "/DashboardInputs/{key}" when logged.
+   *     "/NetworkInputs/{key}" when logged.
    * @param defaultValue The default value if no value in NT is found.
    */
   public CustomLoggedNetworkNumber(String key, double defaultValue) {
     this(key);
     setDefault(defaultValue);
-    this.value = defaultValue;
+    this.sample = new TimestampedDouble(0, 0, defaultValue);
   }
 
   /**
@@ -48,7 +47,7 @@ public class CustomLoggedNetworkNumber implements DoubleSupplier {
    */
   public void setDefault(double defaultValue) {
     this.defaultValue = defaultValue;
-    entry.set(entry.get(defaultValue));
+    if (!Logger.hasReplaySource()) entry.set(entry.get(defaultValue));
   }
 
   /**
@@ -58,7 +57,7 @@ public class CustomLoggedNetworkNumber implements DoubleSupplier {
    * @param value The new value.
    */
   public void set(double value) {
-    entry.set(value);
+    if (!Logger.hasReplaySource()) entry.set(value);
   }
 
   /**
@@ -67,37 +66,43 @@ public class CustomLoggedNetworkNumber implements DoubleSupplier {
    * @return The current value.
    */
   public double get() {
-    return value;
+    return sample.value;
   }
 
-  private final LoggableInputs inputs =
-      new LoggableInputs() {
-        public void toLog(LogTable table) {
-          table.put(key, value);
-        }
+  @Override
+  public void toLog(LogTable table) {
+    table.put(key, sample.value);
+    table.put(key + "/timestampNs", sample.timestamp);
+  }
 
-        public void fromLog(LogTable table) {
-          value = table.get(key, defaultValue);
-        }
-      };
+  @Override
+  public void fromLog(LogTable table) {
+    if (table.get(key) == null) return;
+    var value = table.get(key, defaultValue);
+    // Legacy logs contain only the value. Generate one change per distinct sample.
+    long fallback = sample.timestamp == 0 || value != sample.value
+        ? table.getTimestampNanos() : sample.timestamp;
+    sample = new TimestampedDouble(table.get(key + "/timestampNs", fallback), 0, value);
+  }
 
+  /** Sample once per owning subsystem loop before checking for changes. */
   public void periodic() {
     if (!Logger.hasReplaySource()) {
-      value = entry.get(defaultValue);
+      sample = entry.getAtomic(defaultValue);
     }
-    Logger.processInputs("DashboardInputs", inputs);
+    Logger.processInputs("NetworkInputs", this);
   }
 
   @Override
   public double getAsDouble() {
-    return value;
+    return sample.value;
   }
 
   public TimestampedDouble getAtomic() {
-    return entry.getAtomic();
+    return sample;
   }
 
   public boolean hasChangedSince(long lastChangeTime) {
-    return entry.getLastChange() > lastChangeTime;
+    return sample.timestamp > lastChangeTime;
   }
 }

@@ -43,7 +43,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import org.littletonrobotics.junction.LogFileUtil;
-import frc.robot.util.DashboardInputs;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
@@ -232,7 +231,6 @@ public class Robot extends LoggedRobot {
    */
   @Override
   public void robotPeriodic() {
-    DashboardInputs.update();
     // Resume logging every X seconds
     double time = Timer.getMonotonicTimestamp();
     if (time - LAST_TIME >= 1) {
