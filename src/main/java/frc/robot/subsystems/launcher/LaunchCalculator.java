@@ -2,6 +2,7 @@ package frc.robot.subsystems.launcher;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveModule;
+import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.fields.Field;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -155,12 +156,7 @@ public class LaunchCalculator {
       if (t.isPresent()) {
         trenchTags.add(t.get().toPose2d());
       } else {
-        org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStationErrors.reportWarning(
+        DriverStationErrors.reportWarning(
             "Tag " + tag + " not found in launch calculator", false);
       }
     }
@@ -169,12 +165,7 @@ import org.wpilib.driverstation.DriverStationErrors.reportWarning(
       if (t.isPresent()) {
         underclimbTags.add(t.get().toPose2d());
       } else {
-        org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStationErrors.reportWarning(
+        DriverStationErrors.reportWarning(
             "Tag " + tag + " not found in launch calculator", false);
       }
     }
