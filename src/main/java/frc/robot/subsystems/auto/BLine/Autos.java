@@ -1,29 +1,14 @@
 package frc.robot.subsystems.auto.BLine;
 
-import org.wpilib.tunable.Tunables;
-import com.ctre.phoenix6.swerve.SwerveRequest;
+import bline.commands.BLineCommandsV2;
+import bline.commands.FollowPathV2;
+import bline.following.DriveType;
+import bline.path.Path;
+import bline.path.Path.PathElement;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
-import org.wpilib.math.controller.PIDController;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.kinematics.ChassisVelocities;
-import org.wpilib.networktables.NetworkTableEntry;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.units.Units;
-import org.wpilib.units.measure.Distance;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.smartdashboard.Field2d;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
-import org.wpilib.command2.Commands;
-import org.wpilib.command2.InstantCommand;
-import org.wpilib.command2.WaitUntilCommand;
+import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
-import frc.robot.lib.BLine.BLineCommands;
-import frc.robot.lib.BLine.FollowPath;
-import frc.robot.lib.BLine.Path;
-import frc.robot.lib.BLine.Path.PathElement;
 import frc.robot.util.AllianceFlipUtil;
 import frc.robot.util.LoggedAutoChooser;
 import java.util.ArrayList;
@@ -31,8 +16,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.WaitUntilCommand;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.networktables.NetworkTableEntry;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.tunable.TunableBoolean;
 import org.wpilib.tunable.TunableDouble;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.units.Units;
+import org.wpilib.units.measure.Distance;
 
 /**
  * Manages autonomous path initialization, registration, selection, and execution.
@@ -54,11 +54,7 @@ public class Autos {
   private final TunableBoolean autoMirror =
       Tunables.addBoolean("Mirrored Auto(Left Auto)", false);
 
-  /** Builder that creates path-following commands with a pose reset. */
-  private FollowPath.Builder pathBuilder;
-
-  /** Builder that creates path-following commands without resetting the robot pose. */
-  private FollowPath.Builder noResetPathBuilder;
+  private FollowPathV2.Builder pathBuilder;
 
   /** Swerve request used to point the robot's modules in a specified direction. */
   private SwerveRequest.PointWheelsAt pointWheelsAt = new PointWheelsAt();
@@ -109,41 +105,6 @@ public class Autos {
   // ============= CONFIGURATION =============
 
   /**
-   * Creates and configures a BLine path builder for the robot's drivetrain.
-   *
-   * <p>Configures the drivetrain state suppliers, output method, PID controllers, alliance
-   * flipping, mirroring, and translation handoff behavior.
-   *
-   * <p>Also calls {@link #registerAutos()} to register the available autonomous routines.
-   *
-   * @param s the robot subsystems used by the path builder
-   * @param builder the builder being configured
-   * @return the configured path builder
-   */
-  private FollowPath.Builder createPathBuilder(Subsystems s, FollowPath.Builder builder) {
-
-    builder =
-        new FollowPath.Builder(
-                s.drivebaseSubsystem,
-                () -> s.drivebaseSubsystem.getState().Pose,
-                () -> s.drivebaseSubsystem.getState().Velocity,
-                (speeds) ->
-                    s.drivebaseSubsystem.setControl(
-                        new SwerveRequest.ApplyRobotVelocity()
-                            .withVelocity(speeds.discretize(0.020))),
-                new PIDController(3.0, 0.0, 0.0),
-                new PIDController(5.0, 0.0, 0.0),
-                new PIDController(2.0, 0.0, 0.0))
-            .withDefaultShouldFlip()
-            .withShouldMirror(() -> autoMirror.get())
-            .withTRatioBasedTranslationHandoffs(
-                false); // T Ratio checks if PROJECTED progress will reach target OR if it is within
-    // the tolerance as a finish condition
-    registerAutos();
-    return builder;
-  }
-
-  /**
    * Initializes the autonomous system using the provided robot subsystems.
    *
    * <p>Initializes paths and registers event triggers that allow BLine paths to activate
@@ -157,32 +118,33 @@ public class Autos {
 
     initializePaths();
 
-    FollowPath.registerEventTrigger("intake", AutosCommands.intakeCommand());
-    // Replace these commands with AutosCommands.ShouldSOTM.set(true/false) for alternative
-    // behaviour maybe?
-    FollowPath.registerEventTrigger(
-        "SOTMOn",
-      () -> AutosCommands.launcherCommand(s));
-   //FollowPath.registerEventTrigger(
-  //  "SOTMOff",Commands.runOnce(() ->
-  //  AutosCommands.cancelCommand(s)).andThen(s.launcherSubsystem.rawStowCommand()));
-
+    FollowPathV2.registerEventTrigger("intake", AutosCommands.intakeCommand());
+    /* The old SOTM callback constructed a command without scheduling it.
+     * Keep both markers inactive until launcher ownership and cancellation are defined. */
+    FollowPathV2.registerEventTrigger("SOTMOn", () -> {});
+    FollowPathV2.registerEventTrigger("SOTMOff", () -> {});
   }
 
-  /**
-   * Configures the path builders used to generate autonomous path commands.
-   *
-   * <p>The regular builder resets the robot's pose when starting a path. The no-reset builder
-   * leaves the current robot pose unchanged.
-   *
-   * @param s the robot subsystems
-   */
+  /** Configures the shared swerve follower before registering any autonomous routines. */
   public void configure(Subsystems s) {
-
+    /* The V2 builder needs the reset callback even for paths that continue from a previous leg.
+     * Only commands that call withPoseReset() will invoke it. */
     pathBuilder =
-        createPathBuilder(s, pathBuilder)
-            .withPoseReset(pose -> s.drivebaseSubsystem.resetPose(pose));
-    noResetPathBuilder = createPathBuilder(s, noResetPathBuilder).withPoseReset(pose -> {});
+        new FollowPathV2.Builder(
+                DriveType.SWERVE,
+                s.drivebaseSubsystem,
+                () -> s.drivebaseSubsystem.getState().Pose,
+                s.drivebaseSubsystem::resetPose,
+                () -> s.drivebaseSubsystem.getState().Velocity,
+                (speeds) ->
+                    s.drivebaseSubsystem.setControl(
+                        new SwerveRequest.ApplyRobotVelocity()
+                            .withVelocity(speeds.discretize(0.020))),
+                new PIDController(3.0, 0.0, 0.0),
+                new PIDController(5.0, 0.0, 0.0),
+                new PIDController(2.0, 0.0, 0.0))
+            .withDefaultShouldFlip();
+    registerAutos();
   }
 
   /**
@@ -461,36 +423,17 @@ public class Autos {
     return pathsMap.getOrDefault(selectedAuto, List.of(Path3));
   }
 
-  // ============= AUTO BUILDER HELPERS =============s
+  // ============= AUTO BUILDER HELPERS =============
 
-  /**
-   * Builds a FollowPath command using the appropriate configured builder.
-   *
-   * @param path the path to follow
-   * @param resetPose whether the robot's pose should be reset when following the path
-   * @return the constructed path-following command
-   */
-  private FollowPath getFollowPath(Path path, boolean resetPose) {
-
-    return (resetPose ? pathBuilder : noResetPathBuilder).build(path);
+  private FollowPathV2 getFollowPath(Path path, boolean resetPose) {
+    return buildFollower(pathBuilder, path, resetPose, this::isMirrored);
   }
 
-  /**
-   * Builds a command for following a path.
-   *
-   * <p>If the autonomous subsystems or either path builder has not been configured, an empty
-   * command is returned.
-   *
-   * @param path the path to follow
-   * @param resetPose whether the robot's pose should be reset when following the path
-   * @return the path-following command, or an empty command if configuration is incomplete
-   */
-  private Command buildPath(Path path, boolean resetPose) {
-    if (systems == null || pathBuilder == null || noResetPathBuilder == null) {
-      return Commands.none();
-    }
-
-    return (resetPose ? pathBuilder : noResetPathBuilder).build(path);
+  static FollowPathV2 buildFollower(
+      FollowPathV2.Builder builder, Path path, boolean resetPose, BooleanSupplier mirror) {
+    FollowPathV2 command =
+        builder.build(path).withShouldMirror(mirror);
+    return resetPose ? command.withPoseReset() : command;
   }
 
   /**
@@ -525,7 +468,7 @@ public class Autos {
    * @return the combined path-following and threshold command
    */
   protected Command followUntil(Path path, Distance threshold, boolean resetPose) {
-    FollowPath pathCommand = getFollowPath(path, resetPose);
+    FollowPathV2 pathCommand = getFollowPath(path, resetPose);
 
     return pathCommand.raceWith(
         new WaitUntilCommand(
@@ -542,7 +485,7 @@ public class Autos {
    * @return the combined path-following and threshold command
    */
   protected Command followUntil(TunedPath path, boolean resetPose) {
-    FollowPath pathCommand = getFollowPath(TunedPath.getPath(path), resetPose);
+    FollowPathV2 pathCommand = getFollowPath(TunedPath.getPath(path), resetPose);
 
     return pathCommand.raceWith(
         new WaitUntilCommand(
@@ -617,9 +560,9 @@ public class Autos {
    * @return the combined path-following and shoot-on-the-move command
    */
   public Command runWithPath(Path path, Command command, boolean resetPose, AtomicBoolean state) {
-    return BLineCommands.sequence(
+    return BLineCommandsV2.sequence(
             Commands.runOnce(() -> state.set(false)),
-            BLineCommands.parallel(
+            BLineCommandsV2.parallel(
                 getFollowPath(
                     path, resetPose), // true if first path of auto, otherwise false as arguement
                 command))

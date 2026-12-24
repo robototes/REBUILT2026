@@ -1,6 +1,6 @@
 package frc.robot.subsystems.auto.BLine;
 
-import frc.robot.lib.BLine.Path;
+import bline.path.Path;
 
 /**
  * Extends the BLine Path class with additional autonomous configuration.
