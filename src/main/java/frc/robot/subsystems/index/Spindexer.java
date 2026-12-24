@@ -1,5 +1,7 @@
 package frc.robot.subsystems.index;
 
+import com.ctre.phoenix6.CANBus;
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
@@ -12,8 +14,8 @@ import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
-import org.wpilib.util.datalog.DataLog;
-import org.wpilib.util.datalog.DoubleLogEntry;
+import org.wpilib.datalog.DataLog;
+import org.wpilib.datalog.DoubleLogEntry;
 import org.wpilib.system.DataLogManager;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.framework.TimedRobot;
@@ -21,20 +23,20 @@ import org.wpilib.simulation.FlywheelSim;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
 
 public class Spindexer extends SubsystemBase {
   private final TalonFX spindexerMotor;
 
   private final double D_TARGET_RPS = 70;
   private final double D_TARGET_ACCEL = 1000; // Rotations /s /s
-  private final LoggedNetworkBoolean TUNABLE_ENABLE =
-      new LoggedNetworkBoolean("Tuning/TuneSpindexer", false);
-  private final LoggedNetworkNumber TARGET_ACCEL =
-      new LoggedNetworkNumber("Tuning/SpindexerSubsystem/TargetAccelRPS", D_TARGET_ACCEL);
-  private final LoggedNetworkNumber TARGET_RPS =
-      new LoggedNetworkNumber("Tuning/SpindexerSubsystem/TargetVelocityRPS", D_TARGET_RPS);
+  private final TunableBoolean TUNABLE_ENABLE =
+      Tunables.addBoolean("Tuning/TuneSpindexer", false);
+  private final TunableDouble TARGET_ACCEL =
+      Tunables.addDouble("Tuning/SpindexerSubsystem/TargetAccelRPS", D_TARGET_ACCEL);
+  private final TunableDouble TARGET_RPS =
+      Tunables.addDouble("Tuning/SpindexerSubsystem/TargetVelocityRPS", D_TARGET_RPS);
   private final VelocityTorqueCurrentFOC velocityRequest =
       new VelocityTorqueCurrentFOC(D_TARGET_RPS); // Rotations/s
 
@@ -48,7 +50,7 @@ public class Spindexer extends SubsystemBase {
   private final StatusSignal<Current> supplyCurrent;
 
   public Spindexer() {
-    spindexerMotor = new TalonFX(Hardware.SPINDEXER_MOTOR_ID);
+    spindexerMotor = new TalonFX(Hardware.SPINDEXER_MOTOR_ID, new CANBus());
     spindexerConfig();
     spindexerMotor.clearStickyFaults();
 
@@ -120,7 +122,7 @@ public class Spindexer extends SubsystemBase {
   @Override
   public void simulationPeriodic() {
     motorSim.setInput(spindexerMotor.getSimState().getMotorVoltage());
-    motorSim.update(TimedRobot.kDefaultPeriod); // every 20 ms
+    motorSim.update(TimedRobot.DEFAULT_PERIOD); // every 20 ms
   }
 
   @Override

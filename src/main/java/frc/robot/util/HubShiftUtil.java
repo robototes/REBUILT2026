@@ -3,20 +3,10 @@ package frc.robot.util;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Timer;
 import frc.robot.util.tuning.LauncherConstants;
 import java.util.Optional;
 import java.util.function.Supplier;
-import lombok.Setter;
 
 public class HubShiftUtil {
   public enum ShiftEnum {
@@ -90,7 +80,11 @@ public class HubShiftUtil {
     return ends;
   }
 
-  @Setter private static Supplier<Optional<Boolean>> allianceWinOverride = () -> Optional.empty();
+  private static Supplier<Optional<Boolean>> allianceWinOverride = () -> Optional.empty();
+
+  public static void setAllianceWinOverride(Supplier<Optional<Boolean>> override) {
+    allianceWinOverride = override;
+  }
 
   public static Optional<Boolean> getAllianceWinOverride() {
     return allianceWinOverride.get();
@@ -108,7 +102,7 @@ public class HubShiftUtil {
     }
 
     // Return FMS value
-    String message = MatchState.getGameData();
+    String message = MatchState.getGameData().orElse("");
     if (message.length() > 0) {
       char character = message.charAt(0);
       if (character == 'R') {

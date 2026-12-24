@@ -1,5 +1,6 @@
 package frc.robot.util;
 
+import org.wpilib.tunable.Tunables;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose2d;
@@ -7,15 +8,10 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.util.UnitConversions;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.command2.button.Trigger;
 import frc.robot.subsystems.drivebase.CommandSwerveDrivetrain;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.TunableBoolean;
 
 public class GetTargetFromPose {
   private static Field aprilTagFieldLayout =
@@ -46,8 +42,8 @@ public class GetTargetFromPose {
   // use blue) then go into advantage scope to turn on "Balling". After that go to the
   // center grey line of the court and then line up the bumper gap with the gray line and the turret
   // side of the robot on the edge of the thick black line
-  public static LoggedNetworkBoolean BALLING =
-      new LoggedNetworkBoolean("Tuning/NotTuning/Balling", false);
+  public static TunableBoolean BALLING =
+      Tunables.addBoolean("Tuning/NotTuning/Balling", false);
   private static Translation2d BALLING_POSE = new Translation2d(-0.9779, -0.2286);
   private static Pose2d RIGHT_BASKETBALL_COURT_CORNER = new Pose2d(0, 0, new Rotation2d());
 

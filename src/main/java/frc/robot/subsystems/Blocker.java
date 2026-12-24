@@ -56,7 +56,7 @@ public class Blocker extends SubsystemBase {
   private final StatusSignal<Angle> SS_position;
 
   public Blocker() {
-    blockerMotor = new TalonFX(Hardware.BLOCKER_MOTOR_ID, CANBus.roboRIO());
+    blockerMotor = new TalonFX(Hardware.BLOCKER_MOTOR_ID, new CANBus());
     blockerConfig();
     blockerMotor.clearStickyFaults();
     SS_Current = blockerMotor.getStatorCurrent();

@@ -2,20 +2,10 @@ package frc.robot.util;
 
 import choreo.util.ChoreoAllianceFlipUtil;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rectangle2d;
+import org.wpilib.math.shape.Rectangle2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
@@ -57,7 +47,7 @@ public class AllianceFlipUtil {
             Optional.of(Alliance.BLUE), blueCommand,
             Optional.empty(), neitherCommand);
 
-    return Commands.select(options, DriverStation::getAlliance);
+    return Commands.select(options, MatchState::getAlliance);
   }
 
   public static Command command(Command blueCommand, Command redCommand) {
@@ -69,7 +59,7 @@ public class AllianceFlipUtil {
             Optional.of(Alliance.BLUE), blueCommand,
             Optional.empty(), neitherCommand);
 
-    return Commands.select(options, DriverStation::getAlliance);
+    return Commands.select(options, MatchState::getAlliance);
   }
 
   public static <T> Supplier<T> constant(T blue, T red) {

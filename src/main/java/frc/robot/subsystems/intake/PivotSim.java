@@ -63,7 +63,7 @@ public class PivotSim extends SubsystemBase {
     intakeArmSim.setInput(intakeArmSimState.getMotorVoltage());
     intakeArmSim.update(RobotSim.UPDATE_S);
 
-    double angleRads = intakeArmSim.getAngleRads();
+    double angleRads = intakeArmSim.getAngle();
     double motorRotations = UnitConversions.radiansToRotations(angleRads) * PIVOT_GEAR_RATIO;
 
     intakeArmSimState.setRawRotorPosition(motorRotations);

@@ -63,7 +63,7 @@ public class HoodSim {
     armSim.update(RobotSim.UPDATE_S);
 
     // Convert arm into motor units
-    double armAngleRad = armSim.getAngleRads();
+    double armAngleRad = armSim.getAngle();
     double motorRotations = UnitConversions.radiansToRotations(armAngleRad) * GEAR_RATIO;
 
     simState.setRawRotorPosition(motorRotations);

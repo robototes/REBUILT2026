@@ -1,5 +1,7 @@
 package frc.robot.subsystems.launcher;
 
+import com.ctre.phoenix6.CANBus;
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -12,19 +14,14 @@ import org.wpilib.networktables.TimestampedDouble;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
 import org.wpilib.system.DataLogManager;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.command2.button.Trigger;
 import frc.robot.Hardware;
 import frc.robot.util.CustomLoggedNetworkNumber;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.TunableBoolean;
 
 public class Flywheels extends SubsystemBase {
   private final TalonFX flywheelOne; // left spins clockwise
@@ -32,9 +29,9 @@ public class Flywheels extends SubsystemBase {
 
   // Debounce stuff
   private static final double DURATION = 1; // second
-  private final Debouncer m_dippedDebouncer = new Debouncer(0.1, Debouncer.DebounceType.kFalling);
+  private final Debouncer m_dippedDebouncer = new Debouncer(0.1, Debouncer.DebounceType.FALLING);
   private final Debouncer m_recoveredDebouncer =
-      new Debouncer(DURATION, Debouncer.DebounceType.kRising);
+      new Debouncer(DURATION, Debouncer.DebounceType.RISING);
   private boolean hasDipped = false;
 
   // Config apply
@@ -47,8 +44,8 @@ public class Flywheels extends SubsystemBase {
   private long lastPositionUpdateTime = 0;
 
   public final double FLYWHEEL_TOLERANCE = 10;
-  public final LoggedNetworkBoolean TUNER_CONTROLLED =
-      new LoggedNetworkBoolean("Tuning/Flywheels", false);
+  public final TunableBoolean TUNER_CONTROLLED =
+      Tunables.addBoolean("Tuning/Flywheels", false);
 
   // Status signals
   private StatusSignal<AngularVelocity> flywheelOneRPS;
@@ -60,8 +57,8 @@ public class Flywheels extends SubsystemBase {
 
   // Constructor
   public Flywheels() {
-    flywheelOne = new TalonFX(Hardware.FLYWHEEL_ONE_ID);
-    flywheelTwo = new TalonFX(Hardware.FLYWHEEL_TWO_ID);
+    flywheelOne = new TalonFX(Hardware.FLYWHEEL_ONE_ID, new CANBus());
+    flywheelTwo = new TalonFX(Hardware.FLYWHEEL_TWO_ID, new CANBus());
 
     targetVelocity = new CustomLoggedNetworkNumber("Tuning/launcher/flywheelTuner", 0.0);
     configureMotors();

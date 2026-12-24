@@ -9,7 +9,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-def ROBOT_MAIN_CLASS = ""
+def ROBOT_MAIN_CLASS = "frc.robot.Main"
 
 // Define my targets (Systemcore) and artifacts (deployable files)
 // This is added by GradleRIO's backing project DeployUtils.
@@ -58,6 +58,9 @@ dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
+    implementation 'com.google.code.gson:gson:2.13.2'
+    implementation('com.googlecode.json-simple:json-simple:1.1.1') { transitive = false }
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.21.2'
 
     systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
     systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)

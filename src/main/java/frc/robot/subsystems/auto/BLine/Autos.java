@@ -1,5 +1,6 @@
 package frc.robot.subsystems.auto.BLine;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
 import org.wpilib.math.controller.PIDController;
@@ -10,16 +11,6 @@ import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.units.Units;
 import org.wpilib.units.measure.Distance;
 import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.command2.Command;
@@ -40,8 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
 
 /**
  * Manages autonomous path initialization, registration, selection, and execution.
@@ -57,11 +48,11 @@ public class Autos {
   private final LoggedAutoChooser autoChooser = new LoggedAutoChooser("Auto Chooser");
 
   /** AdvantageKit-logged NetworkTables value representing the autonomous start delay. */
-  private final LoggedNetworkNumber autoDelay = new LoggedNetworkNumber("Auto Delay", 0.0);
+  private final TunableDouble autoDelay = Tunables.addDouble("Auto Delay", 0.0);
 
   /** Controls whether the selected autonomous path is mirrored across the field. */
-  private final LoggedNetworkBoolean autoMirror =
-      new LoggedNetworkBoolean("Mirrored Auto(Left Auto)", false);
+  private final TunableBoolean autoMirror =
+      Tunables.addBoolean("Mirrored Auto(Left Auto)", false);
 
   /** Builder that creates path-following commands with a pose reset. */
   private FollowPath.Builder pathBuilder;
@@ -135,11 +126,11 @@ public class Autos {
         new FollowPath.Builder(
                 s.drivebaseSubsystem,
                 () -> s.drivebaseSubsystem.getState().Pose,
-                () -> s.drivebaseSubsystem.getState().Speeds,
+                () -> s.drivebaseSubsystem.getState().Velocity,
                 (speeds) ->
                     s.drivebaseSubsystem.setControl(
-                        new SwerveRequest.ApplyRobotSpeeds()
-                            .withSpeeds(ChassisVelocities.discretize(speeds, 0.020))),
+                        new SwerveRequest.ApplyRobotVelocity()
+                            .withVelocity(speeds.discretize(0.020))),
                 new PIDController(3.0, 0.0, 0.0),
                 new PIDController(5.0, 0.0, 0.0),
                 new PIDController(2.0, 0.0, 0.0))

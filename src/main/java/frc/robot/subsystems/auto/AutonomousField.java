@@ -1,20 +1,14 @@
 package frc.robot.subsystems.auto;
 
+import org.wpilib.tunable.Tunables;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableEntry;
 import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.system.Timer;
 import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.Selectable;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
@@ -36,8 +30,8 @@ public class AutonomousField {
     AutonomousField autonomousField =
         new AutonomousField(() -> speedMultiplier.getDouble(DEFAULT_PLAYBACK_SPEED));
 
-    SmartDashboard.putData("Selected auto", autonomousField.getField());
-    SmartDashboard.putData("Start pose", autonomousField.getStartPose());
+    Tunables.publish("Selected auto", autonomousField.getField());
+    Tunables.publish("Start pose", autonomousField.getStartPose());
 
     return () -> {
       autonomousField.update(AutoLogic.getSelectedAutoName());

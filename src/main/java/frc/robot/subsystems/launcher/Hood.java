@@ -1,7 +1,9 @@
 package frc.robot.subsystems.launcher;
 
+import com.ctre.phoenix6.CANBus;
 import static org.wpilib.units.Units.Volts;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -15,12 +17,7 @@ import org.wpilib.networktables.TimestampedDouble;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.Current;
 import org.wpilib.units.measure.Voltage;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
@@ -30,15 +27,18 @@ import frc.robot.Robot;
 import frc.robot.util.CustomLoggedNetworkNumber;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
-import lombok.Getter;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.TunableBoolean;
 
 public class Hood extends SubsystemBase {
   private final TalonFX hood;
   private HoodSim hoodSim;
 
-  @Getter private boolean hoodZeroed = false; // is hood Zeroed
+  private boolean hoodZeroed = false;
+
+  public boolean isHoodZeroed() {
+    return hoodZeroed;
+  }
 
   private final PositionVoltage request = new PositionVoltage(0);
   private final VoltageOut voltageRequest = new VoltageOut(0).withIgnoreSoftwareLimits(true);
@@ -55,8 +55,8 @@ public class Hood extends SubsystemBase {
   private static final double FORWARD_SOFT_LIMIT = 9;
   private static final double BACKWARD_SOFT_LIMIT = -0.01224; // -0.02 rotations, past zeroing point
 
-  public final LoggedNetworkBoolean TUNER_CONTROLLED =
-      new LoggedNetworkBoolean("Tuning/Hood", false);
+  public final TunableBoolean TUNER_CONTROLLED =
+      Tunables.addBoolean("Tuning/Hood", false);
 
   private static final double AUTO_ZERO_VOLTAGE = -1.5;
 
@@ -66,7 +66,7 @@ public class Hood extends SubsystemBase {
   private final StatusSignal<Angle> position;
 
   public Hood() {
-    hood = new TalonFX(Hardware.HOOD_MOTOR_ID);
+    hood = new TalonFX(Hardware.HOOD_MOTOR_ID, new CANBus());
 
     configureMotor();
     hood.clearStickyFaults();

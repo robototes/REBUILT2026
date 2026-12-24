@@ -7,32 +7,31 @@ import java.util.function.BooleanSupplier;
 import org.littletonrobotics.junction.LogTable;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.inputs.LoggableInputs;
-import org.littletonrobotics.junction.networktables.LoggedNetworkInput;
 
-/** Manages a number value published to the root table of NT. */
-public class CustomLoggedNetworkBoolean extends LoggedNetworkInput implements BooleanSupplier {
+/** Manages a boolean value published to the root table of NT. */
+public class CustomLoggedNetworkBoolean implements BooleanSupplier {
   private final String key;
   private final BooleanEntry entry;
   private boolean defaultValue = false;
   private boolean value;
 
   /**
-   * Creates a new LoggedNetworkNumber, for handling a number input sent via NetworkTables.
+   * Creates a new CustomLoggedNetworkBoolean, for handling a boolean input sent via NetworkTables.
    *
-   * @param key The key for the number, published to the root table of NT or
+   * @param key The key for the boolean, published to the root table of NT or
    *     "/DashboardInputs/{key}" when logged.
    */
   public CustomLoggedNetworkBoolean(String key) {
-    this.key = key;
+    this.key = key.startsWith("/") ? key.substring(1) : key;
     this.entry = NetworkTableInstance.getDefault().getBooleanTopic(key).getEntry(false);
     this.value = defaultValue;
-    Logger.registerDashboardInput(this);
+    DashboardInputs.register(this::periodic);
   }
 
   /**
-   * Creates a new LoggedNetworkNumber, for handling a number input sent via NetworkTables.
+   * Creates a new CustomLoggedNetworkBoolean, for handling a boolean input sent via NetworkTables.
    *
-   * @param key The key for the number, published to the root table of NT or
+   * @param key The key for the boolean, published to the root table of NT or
    *     "/DashboardInputs/{key}" when logged.
    * @param defaultValue The default value if no value in NT is found.
    */
@@ -74,11 +73,11 @@ public class CustomLoggedNetworkBoolean extends LoggedNetworkInput implements Bo
   private final LoggableInputs inputs =
       new LoggableInputs() {
         public void toLog(LogTable table) {
-          table.put(removeSlash(key), value);
+          table.put(key, value);
         }
 
         public void fromLog(LogTable table) {
-          value = table.get(removeSlash(key), defaultValue);
+          value = table.get(key, defaultValue);
         }
       };
 
@@ -86,7 +85,7 @@ public class CustomLoggedNetworkBoolean extends LoggedNetworkInput implements Bo
     if (!Logger.hasReplaySource()) {
       value = entry.get(defaultValue);
     }
-    Logger.processInputs(prefix, inputs);
+    Logger.processInputs("DashboardInputs", inputs);
   }
 
   @Override

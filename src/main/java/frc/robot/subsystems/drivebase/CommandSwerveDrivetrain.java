@@ -22,9 +22,6 @@ import org.wpilib.math.util.UnitConversions;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.system.Notifier;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.system.RobotController;
@@ -46,7 +43,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private double m_lastSimTime;
 
   /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
-  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
+  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.ZERO;
   /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
   private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
   /* Keep track if we've ever applied the operator perspective before or not */
@@ -74,7 +71,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())),
           new SysIdRoutine.Mechanism(
-              output -> setControl(m_translationCharacterization.withVolts(output)), null, this));
+              output -> setControl(m_translationCharacterization.withVoltage(output)), null, this));
 
   /* SysId routine for characterizing steer. This is used to find PID gains for the steer motors. */
   private final SysIdRoutine m_sysIdRoutineSteer =
@@ -86,7 +83,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("SysIdSteer_State", state.toString())),
           new SysIdRoutine.Mechanism(
-              volts -> setControl(m_steerCharacterization.withVolts(volts)), null, this));
+              volts -> setControl(m_steerCharacterization.withVoltage(volts)), null, this));
 
   /*
    * SysId routine for characterizing rotation.
@@ -126,7 +123,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    * @param modules Constants for each specific module
    */
   public CommandSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
+      SwerveDrivetrainConstants<?> drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, modules);
     if (Utils.isSimulation()) {
       startSimThread();
@@ -145,7 +142,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    * @param modules Constants for each specific module
    */
   public CommandSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants,
+      SwerveDrivetrainConstants<?> drivetrainConstants,
       double odometryUpdateFrequency,
       SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, odometryUpdateFrequency, modules);
@@ -170,7 +167,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
    * @param modules Constants for each specific module
    */
   public CommandSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants,
+      SwerveDrivetrainConstants<?> drivetrainConstants,
       double odometryUpdateFrequency,
       Matrix<N3, N1> odometryStandardDeviation,
       Matrix<N3, N1> visionStandardDeviation,
@@ -233,7 +230,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       MatchState.getAlliance()
           .ifPresent(
               alliance -> {
-                this.setOperatorPerspectiveForward(
+                this.setOperatorForwardDirectionCustom(
                     alliance == Alliance.BLUE
                         ? kBlueAlliancePerspectiveRotation
                         : kRedAlliancePerspectiveRotation);
@@ -261,7 +258,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
   // returns the speeds for logging purposes
   public ChassisVelocities returnSpeeds() {
-    return getState().Speeds;
+    return getState().Velocity;
   }
 
   // method for on-demand coasting control
@@ -283,7 +280,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   public boolean isStationary() {
-    var speeds = getState().Speeds;
+    var speeds = getState().Velocity;
     return MathUtil.isNear(0, speeds.vx, 0.01)
         && MathUtil.isNear(0, speeds.vy, 0.01)
         && MathUtil.isNear(0, speeds.omega, UnitConversions.degreesToRadians(2));
@@ -293,7 +290,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     double wheelCircumference = tau(CompTunerConstants.kWheelRadius.abs(Meter));
     double[] values = new double[4];
     for (int i = 0; i < values.length; i++) {
-      values[i] = getState().ModulePositions[i].distanceMeters / wheelCircumference;
+      values[i] = getState().ModulePositions[i].distance / wheelCircumference;
     }
     return values;
   }
@@ -319,8 +316,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   public boolean isBeached(double pitchThreshold) {
-    double pitch = Math.abs(getPigeon2().getPitch().getValueAsDouble());
-    double roll = Math.abs(getPigeon2().getRoll().getValueAsDouble());
+    double pitch = Math.abs(getPigeon().getPitch().getValueAsDouble());
+    double roll = Math.abs(getPigeon().getRoll().getValueAsDouble());
     return pitch > pitchThreshold || roll > pitchThreshold;
   }
 }

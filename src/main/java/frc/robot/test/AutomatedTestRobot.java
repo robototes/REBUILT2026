@@ -1,12 +1,7 @@
 package frc.robot.test;
 
 import org.wpilib.hardware.hal.simulation.DriverStationDataJNI;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import frc.robot.Robot;
 
 public class AutomatedTestRobot extends Robot {
@@ -25,6 +20,7 @@ public class AutomatedTestRobot extends Robot {
   @Override
   public void startCompetition() {
     try {
+      new Thread(this::runTest).start();
       super.startCompetition();
     } catch (Throwable throwable) {
       Throwable cause = throwable.getCause();
@@ -37,18 +33,12 @@ public class AutomatedTestRobot extends Robot {
     }
   }
 
-  @Override
-  public void robotInit() {
-    super.robotInit();
-    new Thread(this::runTest).start();
-  }
-
   private void runTest() {
     System.out.println("Waiting two seconds for robot to finish startup");
     sleep(2000);
 
     System.out.println("Enabling autonomous mode and waiting 10 seconds");
-    DriverStationDataJNI.setAutonomous(true);
+    DriverStationDataJNI.setRobotMode(org.wpilib.hardware.hal.RobotMode.AUTONOMOUS);
     DriverStationDataJNI.setEnabled(true);
 
     sleep(10000);

@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import org.wpilib.fields.Field;
@@ -20,8 +21,6 @@ import org.wpilib.system.Timer;
 import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.smartdashboard.FieldObject2d;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.Selectable;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.sim.ShowVisionOnField;
@@ -31,8 +30,8 @@ import frc.robot.util.BetterPoseEstimate;
 import frc.robot.util.LLCamera;
 import frc.robot.util.LimelightHelpers.RawFiducial;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
 
 public class VisionSubsystem extends SubsystemBase {
   private static final String LIMELIGHT_A = Hardware.LIMELIGHT_A;
@@ -45,17 +44,17 @@ public class VisionSubsystem extends SubsystemBase {
 
   private Matrix<N3, N1> stdDevs = null;
 
-  private static LoggedNetworkNumber A_XY_MT2 =
-      new LoggedNetworkNumber("Tuning/vision/A_XY_MT2", 0.07);
-  private static LoggedNetworkNumber A_XY_MT1 =
-      new LoggedNetworkNumber("Tuning/vision/A_XY_MT1", 0.09);
-  private static LoggedNetworkNumber P_XY = new LoggedNetworkNumber("Tuning/vision/P_XY", 1.4);
+  private static TunableDouble A_XY_MT2 =
+      Tunables.addDouble("Tuning/vision/A_XY_MT2", 0.07);
+  private static TunableDouble A_XY_MT1 =
+      Tunables.addDouble("Tuning/vision/A_XY_MT1", 0.09);
+  private static TunableDouble P_XY = Tunables.addDouble("Tuning/vision/P_XY", 1.4);
 
   // How much to reduce std devs when defense slip is detected.
   // <1.0 = trust vision more (0.5 = half the std dev = 4x the filter weight).
   // Tune this at practice with someone actively defending.
-  private static LoggedNetworkNumber DEFENSE_STD_DEV_SCALE =
-      new LoggedNetworkNumber("Tuning/vision/defenseStdDevScale", 0.5);
+  private static TunableDouble DEFENSE_STD_DEV_SCALE =
+      Tunables.addDouble("Tuning/vision/defenseStdDevScale", 0.5);
 
   private static class VisionConstants {
     private static final double STD_DEVS_MT1_THETA = Math.PI / 60;
@@ -123,8 +122,8 @@ public class VisionSubsystem extends SubsystemBase {
           new Rotation3d(0, UnitConversions.degreesToRadians(-20), UnitConversions.degreesToRadians(-90)));
   private final Field2d robotField;
   private final FieldObject2d rawVisionFieldObject;
-  private final LoggedNetworkBoolean disableVision =
-      new LoggedNetworkBoolean("disableVision", false);
+  private final TunableBoolean disableVision =
+      Tunables.addBoolean("disableVision", false);
 
   private final LLCamera ACamera = new LLCamera(LIMELIGHT_A);
   private final LLCamera BCamera = new LLCamera(LIMELIGHT_B);
@@ -149,7 +148,7 @@ public class VisionSubsystem extends SubsystemBase {
 
     // TODO: Log this with Telemetry WPILib 2027 no support or workaround from advantage kit
     robotField = new Field2d();
-    SmartDashboard.putData(robotField);
+    Tunables.publish("Field", robotField);
     rawVisionFieldObject = robotField.getObject("RawVision");
 
     Logger.recordOutput("vision/limelight-a_Last timestamp", 0.0);
@@ -178,7 +177,7 @@ public class VisionSubsystem extends SubsystemBase {
     SwerveDriveState swerveDriveState = drivetrain.getState();
     visionPoseTracking =
         new VisionPoseTracking(
-            swerveDriveState, swerveDriveState.Speeds, new Pose3d(swerveDriveState.Pose));
+            swerveDriveState, swerveDriveState.Velocity, new Pose3d(swerveDriveState.Pose));
 
     // Compute defense state once per update cycle so all cameras see the same value.
     // isUnderDefense() uses lastFieldPose and visionPoseTracking, both of which are
@@ -318,7 +317,7 @@ public class VisionSubsystem extends SubsystemBase {
     maybeResetToVision(visionPose2d, maxAmbiguity, estimate.tagCount, cameraName);
 
     drivetrain.addVisionMeasurement(
-        visionPose2d, Utils.fpgaToCurrentTime(estimate.timestampSeconds), stdDevs);
+        visionPose2d, toPhoenixTime(estimate.timestampSeconds), stdDevs);
     robotField.setRobotPose(drivetrain.getState().Pose);
 
     if (estimate.isMegaTag2) {
@@ -605,9 +604,15 @@ public class VisionSubsystem extends SubsystemBase {
     return (Timer.getMonotonicTimestamp() - lastChangeSecs) < VisionConstants.STALENESS_THRESHOLD;
   }
 
+  private static double toPhoenixTime(double monotonicTimestamp) {
+    // Preserve the age of the NT measurement in the drivetrain's clock domain.
+    double age = Timer.getMonotonicTimestamp() - monotonicTimestamp;
+    return Utils.getCurrentTimeSeconds() - age;
+  }
+
   private double getVisionPoseError(Pose2d visionPose2d, double timestampSeconds) {
     if (drivetrain == null) return 0;
-    var historicPose = drivetrain.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
+    var historicPose = drivetrain.samplePoseAt(toPhoenixTime(timestampSeconds));
     return historicPose
         .map(pose2d -> getDistanceToTargetViaPoseEstimation(pose2d, visionPose2d))
         .orElse(0.0);

@@ -14,6 +14,7 @@ package frc.robot.sim;
 
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.pathplanner.lib.util.FlippingUtil;
@@ -21,20 +22,8 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.Selectable;
 import frc.robot.Robot;
 import java.util.function.Consumer;
 
@@ -44,7 +33,7 @@ import java.util.function.Consumer;
  */
 public class GroundTruthSim implements GroundTruthSimInterface {
 
-  private final SwerveDrivetrain<TalonFX, TalonFX, CANcoder> m_drivetrain;
+  private final SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> m_drivetrain;
 
   /** Consumer to notify RobotContainer when pose is reset. */
   private final Consumer<Pose2d> m_poseResetConsumer;
@@ -78,7 +67,7 @@ public class GroundTruthSim implements GroundTruthSimInterface {
    * @throws IllegalStateException if called outside of simulation mode
    */
   public GroundTruthSim(
-      SwerveDrivetrain<TalonFX, TalonFX, CANcoder> drivetrain, Consumer<Pose2d> poseResetConsumer) {
+      SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> drivetrain, Consumer<Pose2d> poseResetConsumer) {
 
     if (!Robot.isSimulation()) {
       throw new IllegalStateException("GroundTruthSim only instantiated in simulation mode");
@@ -97,7 +86,7 @@ public class GroundTruthSim implements GroundTruthSimInterface {
     double deltaTime = currentTime - m_lastUpdateTime;
     m_lastUpdateTime = currentTime;
 
-    ChassisVelocities speeds = m_drivetrain.getState().Speeds;
+    ChassisVelocities speeds = m_drivetrain.getState().Velocity;
 
     // Calculate how much the robot moved this timestep
     double dx = speeds.vx * deltaTime;

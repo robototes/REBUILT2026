@@ -64,10 +64,8 @@ public class RollerSim extends SubsystemBase {
     rightRollerSim.setInput(rightRollerSimState.getMotorVoltage());
     rightRollerSim.update(RobotSim.UPDATE_S);
 
-    double leftRPM = leftRollerSim.getAngularVelocityRPM();
-    double leftRPS = leftRPM / 60.0;
-    double rightRPM = rightRollerSim.getAngularVelocityRPM();
-    double rightRPS = rightRPM / 60.0;
+    double leftRPS = leftRollerSim.getAngularVelocity() / (2.0 * Math.PI);
+    double rightRPS = rightRollerSim.getAngularVelocity() / (2.0 * Math.PI);
 
     leftRollerSimState.setRotorVelocity(leftRPS * ROLLERS_GEAR_RATIO);
     rightRollerSimState.setRotorVelocity(rightRPS * ROLLERS_GEAR_RATIO);

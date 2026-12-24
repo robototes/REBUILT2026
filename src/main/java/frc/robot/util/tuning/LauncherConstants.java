@@ -12,7 +12,7 @@ import org.littletonrobotics.junction.Logger;
 
 public class LauncherConstants {
   private static final Transform2d LAUNCHER_OFFSET =
-      new Transform2d(new Translation2d(0.2159, 0.1397), Rotation2d.kZero);
+      new Transform2d(new Translation2d(0.2159, 0.1397), Rotation2d.ZERO);
 
   private static double minTime = Double.POSITIVE_INFINITY;
   private static double maxTime = Double.NEGATIVE_INFINITY;
@@ -113,7 +113,7 @@ public class LauncherConstants {
   //           new Translation2d(
   //               turret_to_hub_dist * Math.cos(turretAngle),
   //               turret_to_hub_dist * Math.sin(turretAngle)),
-  //           Rotation2d.kZero);
+  //           Rotation2d.ZERO);
   //   var array = new Pose2d[] {turret, updatedTarget};
   //   turretToTarget.set(array, 0);
   // }

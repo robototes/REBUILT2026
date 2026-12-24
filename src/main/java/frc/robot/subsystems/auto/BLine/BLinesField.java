@@ -1,17 +1,10 @@
 package frc.robot.subsystems.auto.BLine;
 
+import org.wpilib.tunable.Tunables;
 import org.wpilib.networktables.NetworkTableEntry;
 import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.smartdashboard.Field2d;
-import org.wpilib.telemetry.Telemetry;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.Selectable;
 import frc.robot.lib.BLine.BLineField;
 import frc.robot.lib.BLine.Path;
 import java.util.List;
@@ -38,8 +31,8 @@ public class BLinesField {
     BLinesField autonomousField =
         new BLinesField(() -> speedMultiplier.getDouble(DEFAULT_PLAYBACK_SPEED));
 
-    // SmartDashboard.putData("Selected auto", getField());
-    SmartDashboard.putData("Start pose", autonomousField.getStartPose());
+    // Tunables.publish("Selected auto", getField());
+    Tunables.publish("Start pose", autonomousField.getStartPose());
 
     return () -> {
       List<Path> selectedPaths = autos.getSelectedPaths();

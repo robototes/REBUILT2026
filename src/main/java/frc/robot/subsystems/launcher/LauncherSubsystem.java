@@ -93,7 +93,7 @@ public class LauncherSubsystem extends SubsystemBase {
     Logger.recordOutput("AutoAim/NotUnderClimb", notUnderClimb);
 
     notGoingToBeUnderTrench =
-        !LaunchCalculator.isApproachingTrench(driveState.Pose, driveState.Speeds);
+        !LaunchCalculator.isApproachingTrench(driveState.Pose, driveState.Velocity);
     Logger.recordOutput("AutoAim/NotUnderTrench", notGoingToBeUnderTrench);
 
     return flywheelAtTarget

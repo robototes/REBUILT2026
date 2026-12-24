@@ -1,6 +1,7 @@
 package frc.robot.subsystems.drivebase;
 
 import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
@@ -10,7 +11,7 @@ import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 
 /** Swerve Drive class utilizing CTR Electronics' Phoenix 6 API with the selected device types. */
-public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> {
+public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
   /**
    * Constructs a CTRE SwerveDrivetrain using the specified constants.
    *
@@ -21,8 +22,8 @@ public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CA
    * @param modules Constants for each specific module
    */
   public TunerSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
-    super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, modules);
+      SwerveDrivetrainConstants<?> drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
+    super(TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new, drivetrainConstants, modules);
   }
 
   /**
@@ -37,13 +38,13 @@ public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CA
    * @param modules Constants for each specific module
    */
   public TunerSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants,
+      SwerveDrivetrainConstants<?> drivetrainConstants,
       double odometryUpdateFrequency,
       SwerveModuleConstants<?, ?, ?>... modules) {
     super(
         TalonFX::new,
         TalonFX::new,
-        CANcoder::new,
+        CANcoder::new, Pigeon2::new,
         drivetrainConstants,
         odometryUpdateFrequency,
         modules);
@@ -65,7 +66,7 @@ public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CA
    * @param modules Constants for each specific module
    */
   public TunerSwerveDrivetrain(
-      SwerveDrivetrainConstants drivetrainConstants,
+      SwerveDrivetrainConstants<?> drivetrainConstants,
       double odometryUpdateFrequency,
       Matrix<N3, N1> odometryStandardDeviation,
       Matrix<N3, N1> visionStandardDeviation,
@@ -73,7 +74,7 @@ public class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CA
     super(
         TalonFX::new,
         TalonFX::new,
-        CANcoder::new,
+        CANcoder::new, Pigeon2::new,
         drivetrainConstants,
         odometryUpdateFrequency,
         odometryStandardDeviation,

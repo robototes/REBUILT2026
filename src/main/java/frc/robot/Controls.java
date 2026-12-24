@@ -5,6 +5,7 @@ import static org.wpilib.units.Units.RadiansPerSecond;
 import static org.wpilib.units.Units.RotationsPerSecond;
 import static org.wpilib.units.Units.Volts;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.SwerveDriveBrake;
@@ -13,17 +14,9 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Time;
 import org.wpilib.system.DataLogManager;
-import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.GenericHID.RumbleType;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.telemetry.Telemetry;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.Selectable;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
@@ -118,13 +111,13 @@ public class Controls {
   }
 
   private Trigger connected(CommandXboxController controller) {
-    return new Trigger(() -> controller.isConnected());
+    return new Trigger(() -> controller.getController().isConnected());
   }
 
   public Command setRumble(RumbleType type, double value) {
     return Commands.runOnce(
             () -> {
-              driverController.setRumble(type, value);
+              driverController.getController().setRumble(type, value);
             })
         .withName("Set Rumble");
   }
@@ -142,12 +135,17 @@ public class Controls {
                 : s.indexerSubsystem.runIndexer());
   }
 
+  private static void rumbleBoth(CommandXboxController controller, double value) {
+    controller.getController().setRumble(RumbleType.LEFT_RUMBLE, value);
+    controller.getController().setRumble(RumbleType.RIGHT_RUMBLE, value);
+  }
+
   private Command rumble(CommandXboxController controller, double vibration, Time duration) {
     return Commands.startEnd(
-            () -> controller.getHID().setRumble(RumbleType.kBothRumble, vibration),
-            () -> controller.getHID().setRumble(RumbleType.kBothRumble, 0))
+            () -> rumbleBoth(controller, vibration),
+            () -> rumbleBoth(controller, 0))
         .withTimeout(duration)
-        .withName("Rumble Port " + controller.getHID().getPort());
+        .withName("Rumble Port " + controller.getController().getPort());
   }
 
   // takes the X value from the joystick, and applies a deadband and input scaling
@@ -210,7 +208,7 @@ public class Controls {
 
     // reset the field-centric heading on back button press
     // driverController
-    //     .back()
+    //     .view()
     //     .onTrue(
     //         s.drivebaseSubsystem
     //             .runOnce(() -> s.drivebaseSubsystem.seedFieldCentric())
@@ -223,7 +221,7 @@ public class Controls {
 
     // $VISIONSIM - Bumper buttons
     if (Robot.isSimulation()) {
-      SmartDashboard.putData(
+      Tunables.publish(
           "Sim/Reset to Start Pose",
           s.drivebaseSubsystem
               .runOnce(
@@ -233,7 +231,7 @@ public class Controls {
 
       // In simulation, inject drift with POV-right to test vision correction
       visionTestController
-          .povRight()
+          .dpadRight()
           .onTrue(
               s.drivebaseSubsystem
                   .runOnce(() -> m_simWrapper.injectDrift(0.5, 15.0))
@@ -241,7 +239,7 @@ public class Controls {
 
       // POV-left resets robot to the starting pose of the selected auto
       visionTestController
-          .povLeft()
+          .dpadLeft()
           .onTrue(
               s.drivebaseSubsystem
                   .runOnce(
@@ -253,7 +251,7 @@ public class Controls {
 
     // reset pose incase vision is bugging
     driverController
-        .back()
+        .view()
         .onTrue(
             s.drivebaseSubsystem
                 .runOnce(() -> s.drivebaseSubsystem.resetPose(GetTargetFromPose.getRestPose()))
@@ -315,7 +313,7 @@ public class Controls {
                 .withName("Launching Finished"));
 
     driverController
-        .start()
+        .menu()
         .onTrue(
             Commands.parallel(
                     Commands.either(
@@ -345,7 +343,7 @@ public class Controls {
                 .ignoringDisable(true));
 
     connected(launcherTuningController)
-        .and(launcherTuningController.start())
+        .and(launcherTuningController.menu())
         .onTrue(s.hood.autoZeroCommand());
     connected(launcherTuningController)
         .and(launcherTuningController.x())
@@ -390,7 +388,7 @@ public class Controls {
                     case SPIN -> s.intakeSubsystem.runRollers();
                     case LAUNCH -> s.intakeSubsystem.intakeWhileLaunch();
                     case INTAKE ->
-                        s.intakeSubsystem.smartIntake(() -> s.drivebaseSubsystem.getState().Speeds);
+                        s.intakeSubsystem.smartIntake(() -> s.drivebaseSubsystem.getState().Velocity);
                     case EXTAKE -> s.intakeSubsystem.extakeIntake();
                     case BLOCK -> s.intakeSubsystem.holdAtExtake();
                   }
@@ -407,10 +405,10 @@ public class Controls {
                 .withName("Intaking"))
         .onFalse(Commands.runOnce(() -> updateIntakeMode()).withName("Intaking Finished"));
     driverController
-        .povUp()
+        .dpadUp()
         .onTrue(Commands.runOnce(() -> intakeMode = IntakeMode.DEPLOYED).withName("Deploy Intake"));
     driverController
-        .povDown()
+        .dpadDown()
         .onTrue(
             Commands.runOnce(() -> intakeMode = IntakeMode.RETRACTED).withName("Retract Intake"));
     driverController
@@ -455,7 +453,7 @@ public class Controls {
 
   public void vibrateDriveController(double vibration) {
     if (!RobotState.isAutonomous()) {
-      driverController.getHID().setRumble(RumbleType.kBothRumble, vibration);
+      rumbleBoth(driverController, vibration);
     }
   }
 
@@ -495,7 +493,7 @@ public class Controls {
         s.turretSubsystem.rotateToTargetWithCalc().withName("Turret Default Command"));
 
     (turretAtZero.and(new Trigger(() -> s.turretSubsystem.getTurretPosition() < 0.5)))
-        .or(driverController.povLeft())
+        .or(driverController.dpadLeft())
         .onTrue(
             Commands.runOnce(() -> s.turretSubsystem.zeroTurretPosistion())
                 .withName("Zero Turret on Limit Switch"));
@@ -513,22 +511,22 @@ public class Controls {
             Commands.runOnce(() -> turretKillActive = !turretKillActive)
                 .withName("Toggle Turret Kill"));
     driverController
-        .povRight()
+        .dpadRight()
         .onTrue(
             Commands.runOnce(() -> turretSkipped = !turretSkipped)
                 .withName("Toggle Turret Skipped"));
 
     connected(turretTestController)
-        .and(turretTestController.povUp())
+        .and(turretTestController.dpadUp())
         .onTrue(s.turretSubsystem.setTurretPosition(TurretSubsystem.FRONT_POSITION));
     connected(turretTestController)
-        .and(turretTestController.povLeft())
+        .and(turretTestController.dpadLeft())
         .onTrue(s.turretSubsystem.setTurretPosition(TurretSubsystem.LEFT_POSITION));
     connected(turretTestController)
-        .and(turretTestController.povRight())
+        .and(turretTestController.dpadRight())
         .onTrue(s.turretSubsystem.setTurretPosition(TurretSubsystem.RIGHT_POSITION));
     connected(turretTestController)
-        .and(turretTestController.povDown())
+        .and(turretTestController.dpadDown())
         .onTrue(s.turretSubsystem.setTurretPosition(TurretSubsystem.BACK_POSITION));
     connected(turretTestController)
         .and(turretTestController.y())

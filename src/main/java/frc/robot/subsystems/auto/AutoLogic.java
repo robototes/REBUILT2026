@@ -4,6 +4,7 @@ import static org.wpilib.units.Units.Meters;
 import static org.wpilib.units.Units.MetersPerSecond;
 import static org.wpilib.units.Units.Radians;
 
+import org.wpilib.tunable.Tunables;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.path.PathPlannerPath;
@@ -26,8 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.json.simple.parser.ParseException;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
-import org.littletonrobotics.junction.networktables.LoggedNetworkString;
+import org.wpilib.tunable.Tunable;
 
 public class AutoLogic {
 
@@ -65,20 +65,20 @@ public class AutoLogic {
 
   /* ---------------- Choosers ---------------- */
 
-  private static final LoggedDashboardChooser<StartPosition> startPositionChooser =
-      new LoggedDashboardChooser<StartPosition>("Starting Position");
+  private static final CustomLoggedDashboardChooser<StartPosition> startPositionChooser =
+      new CustomLoggedDashboardChooser<StartPosition>("Starting Position");
 
   private static final CustomLoggedDashboardChooser<String> availableAutos =
       new CustomLoggedDashboardChooser<String>("Available Auto Variants");
 
-  private static final LoggedDashboardChooser<Integer> gameObjects =
-      new LoggedDashboardChooser<Integer>("Game Objects");
+  private static final CustomLoggedDashboardChooser<Integer> gameObjects =
+      new CustomLoggedDashboardChooser<Integer>("Game Objects");
 
   private static final NetworkTableEntry autoDelayEntry =
       NetworkTableInstance.getDefault().getTable("Autos").getEntry("Auto Delay");
 
   public static final String keys = "RB=Right Bump, LB=Left Bump, LT=Left Trench, RT=Right Trench";
-  public static LoggedNetworkString loggedKeys = new LoggedNetworkString("Auto Key");
+  public static Tunable<String> loggedKeys = Tunables.addValue("Auto Key", "");
 
   public static List<AutoPath> getAutos() {
     if (rebuiltPaths != null) {
@@ -187,7 +187,7 @@ public class AutoLogic {
     if (autoList == null) return;
 
     // Selected key from the sendable chooser (the title string); can be null if no default is set
-    String selectedTitle = startPositionChooser.getSendableChooser().getSelected();
+    String selectedTitle = startPositionChooser.getSelectedName();
     if (selectedTitle == null) {
       selectedTitle = StartPosition.MISC.title;
     }

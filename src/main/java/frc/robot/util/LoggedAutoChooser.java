@@ -5,16 +5,13 @@ import choreo.auto.AutoRoutine;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.Trigger;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.function.Supplier;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 
 /**
  * An implementation of {@link choreo.auto.AutoChooser} that works with AdvantageKit.
@@ -31,7 +28,7 @@ public class LoggedAutoChooser {
   private static final String DEFAULT_NAME = "Default Auto";
 
   /** AdvantageKit dashboard chooser responsible for displaying autonomous options. */
-  private final LoggedDashboardChooser<String> impl;
+  private final CustomLoggedDashboardChooser<String> impl;
 
   /**
    * Stores autonomous option names and their corresponding command suppliers.
@@ -59,14 +56,14 @@ public class LoggedAutoChooser {
    * @param name Name displayed for the autonomous chooser on the dashboard.
    */
   public LoggedAutoChooser(String name) {
-    impl = new LoggedDashboardChooser<>(name);
+    impl = new CustomLoggedDashboardChooser<>(name);
 
     impl.onChange(this::onChange);
 
     // Detects alliance changes and refreshes the selected autonomous command.
     // Only performs this update while the robot is disabled.
     new Trigger(() -> !MatchState.getAlliance().equals(alliance))
-        .and(DriverStation::isDisabled)
+        .and(RobotState::isDisabled)
         .onTrue(
             Commands.runOnce(() -> onChange(impl.get()))
                 .ignoringDisable(true)
@@ -180,12 +177,12 @@ public class LoggedAutoChooser {
   /**
    * Returns the underlying AdvantageKit dashboard chooser.
    *
-   * <p>Provides direct access to the LoggedDashboardChooser in case additional dashboard chooser
+   * <p>Provides direct access to the CustomLoggedDashboardChooser in case additional dashboard chooser
    * functionality is needed.
    *
-   * @return The underlying LoggedDashboardChooser instance.
+   * @return The underlying CustomLoggedDashboardChooser instance.
    */
-  public LoggedDashboardChooser<String> getImpl() {
+  public CustomLoggedDashboardChooser<String> getImpl() {
     return impl;
   }
 

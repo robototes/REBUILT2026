@@ -1,5 +1,6 @@
 package frc.robot.subsystems.index;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
@@ -12,8 +13,8 @@ import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
-import org.wpilib.util.datalog.DataLog;
-import org.wpilib.util.datalog.DoubleLogEntry;
+import org.wpilib.datalog.DataLog;
+import org.wpilib.datalog.DoubleLogEntry;
 import org.wpilib.system.DataLogManager;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.framework.TimedRobot;
@@ -22,15 +23,15 @@ import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import frc.robot.generated.CompTunerConstants;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
 
 public class Feeder extends SubsystemBase {
   private final double D_TARGET_RPS = 95;
-  private final LoggedNetworkBoolean TUNABLE_ENABLE =
-      new LoggedNetworkBoolean("Tuning/FeederRPS", false);
-  private final LoggedNetworkNumber TARGET_RPS =
-      new LoggedNetworkNumber("Tuning/FeederSubsystem/TargetVelocityRPS", D_TARGET_RPS);
+  private final TunableBoolean TUNABLE_ENABLE =
+      Tunables.addBoolean("Tuning/FeederRPS", false);
+  private final TunableDouble TARGET_RPS =
+      Tunables.addDouble("Tuning/FeederSubsystem/TargetVelocityRPS", D_TARGET_RPS);
   private final VelocityTorqueCurrentFOC velocityRequest =
       new VelocityTorqueCurrentFOC(D_TARGET_RPS); // Rotations/s
 
@@ -116,7 +117,7 @@ public class Feeder extends SubsystemBase {
   @Override
   public void simulationPeriodic() {
     motorSim.setInput(feedMotor.getSimState().getMotorVoltage());
-    motorSim.update(TimedRobot.kDefaultPeriod);
+    motorSim.update(TimedRobot.DEFAULT_PERIOD);
   }
 
   @Override

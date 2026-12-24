@@ -7,30 +7,29 @@ import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.LogTable;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.inputs.LoggableInputs;
-import org.littletonrobotics.junction.networktables.LoggedNetworkInput;
 
 /** Manages a number value published to the root table of NT. */
-public class CustomLoggedNetworkNumber extends LoggedNetworkInput implements DoubleSupplier {
+public class CustomLoggedNetworkNumber implements DoubleSupplier {
   private final String key;
   private final DoubleEntry entry;
   private double defaultValue = 0.0;
   private double value;
 
   /**
-   * Creates a new LoggedNetworkNumber, for handling a number input sent via NetworkTables.
+   * Creates a new CustomLoggedNetworkNumber, for handling a number input sent via NetworkTables.
    *
    * @param key The key for the number, published to the root table of NT or
    *     "/DashboardInputs/{key}" when logged.
    */
   public CustomLoggedNetworkNumber(String key) {
-    this.key = key;
+    this.key = key.startsWith("/") ? key.substring(1) : key;
     this.entry = NetworkTableInstance.getDefault().getDoubleTopic(key).getEntry(0.0);
     this.value = defaultValue;
-    Logger.registerDashboardInput(this);
+    DashboardInputs.register(this::periodic);
   }
 
   /**
-   * Creates a new LoggedNetworkNumber, for handling a number input sent via NetworkTables.
+   * Creates a new CustomLoggedNetworkNumber, for handling a number input sent via NetworkTables.
    *
    * @param key The key for the number, published to the root table of NT or
    *     "/DashboardInputs/{key}" when logged.
@@ -74,11 +73,11 @@ public class CustomLoggedNetworkNumber extends LoggedNetworkInput implements Dou
   private final LoggableInputs inputs =
       new LoggableInputs() {
         public void toLog(LogTable table) {
-          table.put(removeSlash(key), value);
+          table.put(key, value);
         }
 
         public void fromLog(LogTable table) {
-          value = table.get(removeSlash(key), defaultValue);
+          value = table.get(key, defaultValue);
         }
       };
 
@@ -86,7 +85,7 @@ public class CustomLoggedNetworkNumber extends LoggedNetworkInput implements Dou
     if (!Logger.hasReplaySource()) {
       value = entry.get(defaultValue);
     }
-    Logger.processInputs(prefix, inputs);
+    Logger.processInputs("DashboardInputs", inputs);
   }
 
   @Override

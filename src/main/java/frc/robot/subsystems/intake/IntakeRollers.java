@@ -1,5 +1,6 @@
 package frc.robot.subsystems.intake;
 
+import org.wpilib.tunable.Tunables;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -13,8 +14,8 @@ import org.wpilib.framework.RobotBase;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.Hardware;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
-import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.TunableDouble;
 
 public class IntakeRollers extends SubsystemBase {
   // motors
@@ -24,10 +25,10 @@ public class IntakeRollers extends SubsystemBase {
 
   public final double TARGET_RPS = 68;
   public final double AGITATE_RPS = TARGET_RPS / 2;
-  private final LoggedNetworkBoolean TUNABLE_ENABLE =
-      new LoggedNetworkBoolean("Tuning/TuneIntakeRollers", false);
-  private final LoggedNetworkNumber NT_TARGET_RPS =
-      new LoggedNetworkNumber("Tuning/intake/TargetVelocityRPS", TARGET_RPS);
+  private final TunableBoolean TUNABLE_ENABLE =
+      Tunables.addBoolean("Tuning/TuneIntakeRollers", false);
+  private final TunableDouble NT_TARGET_RPS =
+      Tunables.addDouble("Tuning/intake/TargetVelocityRPS", TARGET_RPS);
   private final VelocityTorqueCurrentFOC velocityRequest = new VelocityTorqueCurrentFOC(0);
 
   // status signals
@@ -40,8 +41,8 @@ public class IntakeRollers extends SubsystemBase {
 
   public IntakeRollers() {
     // define motors and configs
-    leftRoller = new TalonFX(Hardware.INTAKE_MOTOR_ONE_ID, (CANBus.roboRIO()));
-    rightRoller = new TalonFX(Hardware.INTAKE_MOTOR_TWO_ID);
+    leftRoller = new TalonFX(Hardware.INTAKE_MOTOR_ONE_ID, new CANBus());
+    rightRoller = new TalonFX(Hardware.INTAKE_MOTOR_TWO_ID, new CANBus());
     motorConfigs();
     leftRoller.clearStickyFaults();
     rightRoller.clearStickyFaults();

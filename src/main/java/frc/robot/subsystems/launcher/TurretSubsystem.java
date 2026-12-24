@@ -287,11 +287,11 @@ public class TurretSubsystem extends SubsystemBase {
   }
 
   public void brakeTurret() {
-    turretMotor.setNeutralMode(NeutralModeValue.Brake);
+    turretMotor.configNeutralMode(NeutralModeValue.Brake);
   }
 
   public void coastTurret() {
-    turretMotor.setNeutralMode(NeutralModeValue.Coast);
+    turretMotor.configNeutralMode(NeutralModeValue.Coast);
   }
 
   public Command voltageControl(Supplier<Voltage> voltageSupplier) {

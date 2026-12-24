@@ -66,19 +66,14 @@ public class FlywheelsSim {
     flywheelSim.setInputVoltage(appliedVoltage);
     flywheelSim.update(RobotSim.UPDATE_S);
 
-    double rpm = flywheelSim.getAngularVelocityRPM();
-
-    // Convert RPM → rotor RPS
-    double rps = rpm / 60.0;
+    double rps = flywheelSim.getAngularVelocity() / (2.0 * Math.PI);
 
     // Feed velocity back to both motors
     simTop.setRotorVelocity(rps * GEAR_RATIO);
     simBottom.setRotorVelocity(-rps * GEAR_RATIO);
 
-    // Spin the visualization
-
-    // idk how this math works but someone suggested it to me so
-    wheelLigament.setAngle(wheelLigament.getAngle() + rpm * 6.0 * 0.02); // visual spin factor
+    // The mechanism ligament angle is in degrees.
+    wheelLigament.setAngle(wheelLigament.getAngle() + rps * 360.0 * RobotSim.UPDATE_S);
     Logger.recordOutput("Flywheels", mech);
   }
 }

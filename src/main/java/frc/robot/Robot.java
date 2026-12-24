@@ -4,19 +4,16 @@
 
 package frc.robot;
 
+import org.wpilib.tunable.Tunables;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveModulePosition;
-import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.util.UnitConversions;
 import org.wpilib.net.WebServer;
-import org.wpilib.util.datalog.DataLog;
+import org.wpilib.datalog.DataLog;
 import org.wpilib.system.DataLogManager;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.DriverStation;
 import org.wpilib.system.Filesystem;
@@ -24,7 +21,6 @@ import org.wpilib.hardware.power.PowerDistribution;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.system.RobotController;
 import org.wpilib.system.Timer;
-import org.wpilib.livewindow.LiveWindow;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import frc.robot.Subsystems.SubsystemConstants;
@@ -47,11 +43,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import org.littletonrobotics.junction.LogFileUtil;
-import org.littletonrobotics.junction.LoggedPowerDistribution;
+import frc.robot.util.DashboardInputs;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.TunableBoolean;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
@@ -73,8 +69,8 @@ public class Robot extends LoggedRobot {
   private final RobotSim robotSim;
   private final LoggedMechanism2d mechanismRobot;
   private final SimWrapper m_simWrapper;
-  private final LoggedNetworkBoolean autoModeResetsGroundTruth =
-      new LoggedNetworkBoolean("Auto-mode resets Ground Truth", true);
+  private final TunableBoolean autoModeResetsGroundTruth =
+      Tunables.addBoolean("Auto-mode resets Ground Truth", true);
   private static final double BROWNOUT_VOLTAGE = 7.0;
   private static final double DATA_LOG_FLUSH_PERIOD_S = 1.0 / 14.0; // 14 Hz flush
   private final DriveStateNtLogger driveBaseSim;
@@ -103,7 +99,8 @@ public class Robot extends LoggedRobot {
     if (currentMode != RobotMode.REPLAY) {
       Logger.addDataReceiver(new WPILOGWriter()); // Log to a USB stick ("/U/logs")
       Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
-      LoggedPowerDistribution.getInstance(Hardware.PDH_ID, PowerDistribution.ModuleType.kRev);
+      Logger.enablePowerDistributionLogging(
+          new PowerDistribution(Hardware.PDH_PORT, Hardware.PDH_ID, PowerDistribution.ModuleType.REV));
     } else {
       // NOTE: FOR REPLAY
       setUseTiming(false); // Run as fast as possible
@@ -116,6 +113,7 @@ public class Robot extends LoggedRobot {
               LogFileUtil.addPathSuffix(logPath, "_sim"))); // Save outputs to a new log
     }
 
+    Logger.setTunablePrefix(""); // Preserve existing root-level NetworkTables tuning keys.
     Logger.start(); // Start logging! No more data receivers, replay sources, or metadata values may
     // be added.
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
@@ -126,13 +124,12 @@ public class Robot extends LoggedRobot {
       DataLogManager.start("", "", DATA_LOG_FLUSH_PERIOD_S);
       DriverStation.startDataLog(DataLogManager.getLog(), true);
     }
-    LiveWindow.disableAllTelemetry();
     BuildInfo.logBuildInfo();
     // Start GC monitor to count garbage collections and publish to SmartDashboard
     frc.robot.util.GCMonitor.start();
 
-    // Set brownout Voltage
-    RobotController.setBrownoutVoltage(BROWNOUT_VOLTAGE);
+    // WPILib requires at least 0.5 V between brownout and recovery.
+    RobotController.setBrownoutVoltages(BROWNOUT_VOLTAGE, BROWNOUT_VOLTAGE + 0.5);
 
     // Loads the field layout before auto  to prevent any delay
     AllianceUtils.getHubTranslation2d();
@@ -221,7 +218,7 @@ public class Robot extends LoggedRobot {
       log.addSchema(Pose2d.struct);
       log.addSchema(Pose3d.struct);
       log.addSchema(ChassisVelocities.struct);
-      log.addSchema(SwerveModuleState.struct);
+      log.addSchema(SwerveModuleVelocity.struct);
       log.addSchema(SwerveModulePosition.struct);
     }
   }
@@ -230,11 +227,12 @@ public class Robot extends LoggedRobot {
    * This function is called every 20 ms, no matter the mode. Use this for items like diagnostics
    * that you want ran during disabled, autonomous, teleoperated and test.
    *
-   * <p>This runs after the mode specific periodic functions, but before LiveWindow and
-   * SmartDashboard integrated updating.
+   * <p>This runs after the mode specific periodic functions, but before
+   * dashboard updates.
    */
   @Override
   public void robotPeriodic() {
+    DashboardInputs.update();
     // Resume logging every X seconds
     double time = Timer.getMonotonicTimestamp();
     if (time - LAST_TIME >= 1) {
