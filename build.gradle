@@ -52,6 +52,22 @@ def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
 // Set to true to use debug for simulation including JNI
 wpi.java.runSimWithDebugJni = false
 
+// $TODO Remove each temporary Maven repository when its 2027.1-1 vendordep is installed.
+repositories {
+    maven {
+        url = uri('https://jitpack.io')
+        content { includeModule 'com.github.edanliahovetsky', 'BLine-Lib' }
+    }
+    maven {
+        url = uri('https://frcmaven.wpi.edu/artifactory/sleipnirgroup-mvn-release/')
+        content { includeGroup 'choreo' }
+    }
+    maven {
+        url = uri('https://3015rangerrobotics.github.io/pathplannerlib/repo')
+        content { includeGroup 'com.pathplanner.lib' }
+    }
+}
+
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
 // Also defines JUnit 5.
 dependencies {
@@ -60,6 +76,14 @@ dependencies {
     implementation wpi.java.vendor.java()
     implementation('com.googlecode.json-simple:json-simple:1.1.1') { transitive = false }
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.21.2'
+
+    // $TODO Replace these Alpha 7 dependencies with compatible BLine, Choreo and PathPlanner
+    // vendordeps. Remove the Gson pin when Choreo's vendordep supplies it.
+    // Keep WPILib and json-simple supplied by this project.
+    implementation('com.github.edanliahovetsky:BLine-Lib:v2027.0.0-beta.3') { transitive = false }
+    implementation 'choreo:ChoreoLib-java:2027.0.0-alpha-3'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'com.pathplanner.lib:PathplannerLib-java:2027.0.0-alpha-4.1'
 
     systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
     systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)
