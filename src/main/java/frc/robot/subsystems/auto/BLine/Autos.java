@@ -3,6 +3,7 @@ package frc.robot.subsystems.auto.BLine;
 import bline.commands.BLineCommandsV2;
 import bline.commands.FollowPathV2;
 import bline.following.DriveType;
+import bline.path.HandoffMode;
 import bline.path.Path;
 import bline.path.Path.PathElement;
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
@@ -431,9 +432,27 @@ public class Autos {
 
   static FollowPathV2 buildFollower(
       FollowPathV2.Builder builder, Path path, boolean resetPose, BooleanSupplier mirror) {
+    Path execution = radiusHandoffs(path);
     FollowPathV2 command =
-        builder.build(path).withShouldMirror(mirror);
+        builder.build(execution).withShouldMirror(mirror);
     return resetPose ? command.withPoseReset() : command;
+  }
+
+  /* The 2026 follower used radius-only handoffs even when a file specified progress.
+   * V2 target settings override path defaults, so adjust only the execution copy. */
+  static Path radiusHandoffs(Path source) {
+    Path path = source.copy().setHandoffMode(HandoffMode.RADIUS);
+    int count = path.getPathElements().size();
+    for (int i = 0; i < count; i++) {
+      switch (path.getElement(i)) {
+        case Path.Waypoint waypoint ->
+            path.setElement(i, waypoint.withHandoffMode(HandoffMode.RADIUS));
+        case Path.TranslationTarget target ->
+            path.setElement(i, target.withHandoffMode(HandoffMode.RADIUS));
+        default -> {}
+      }
+    }
+    return path;
   }
 
   /**
