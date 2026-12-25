@@ -95,7 +95,7 @@ public class Autos {
   private final Path path10 = new Path("FULL THIRD CYCLE");
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
-  private final Selectable<Supplier<Command>> autoChooser = new Selectable<>();
+  private final CustomSelectable<Supplier<Command>> autoChooser = new CustomSelectable<>();
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
 
@@ -126,30 +126,31 @@ public class Autos {
 }
 
   /** Configures the shared swerve follower before registering any autonomous routines. */
-  public void configure(Subsystems s) {
-    /* The V2 builder needs the reset callback even for paths that continue from a previous leg.
-     * Only commands that call withPoseReset() will invoke it. */
-    pathBuilder =
-        new FollowPathV2.Builder(
-                DriveType.SWERVE,
-                s.drivebaseSubsystem,
-                () -> s.drivebaseSubsystem.getState().Pose,
-                s.drivebaseSubsystem::resetPose,
-                () -> s.drivebaseSubsystem.getState().Velocity,
-                (speeds) ->
-                    s.drivebaseSubsystem.setControl(
-                        new SwerveRequest.ApplyRobotVelocity()
-                            .withVelocity(speeds.discretize(0.020))),
-                new PIDController(3.0, 0.0, 0.0),
-                new PIDController(5.0, 0.0, 0.0),
-                new PIDController(2.0, 0.0, 0.0))
-            .withDefaultShouldFlip();
-    registerAutos();
-    System.out.println("[Autos] Selected: " + autoChooser.getSelectedName());
-System.out.println("[Autos] Has selected supplier: " + (autoChooser.getSelected() != null));
-autoChooser.onChange((name, selected) -> autoChooser.updateTunable());
-    Tunables.publish("Auto Chooser", autoChooser);
-  }
+public void configure(Subsystems s) {
+  pathBuilder =
+      new FollowPathV2.Builder(
+              DriveType.SWERVE,
+              s.drivebaseSubsystem,
+              () -> s.drivebaseSubsystem.getState().Pose,
+              s.drivebaseSubsystem::resetPose,
+              () -> s.drivebaseSubsystem.getState().Velocity,
+              (speeds) ->
+                  s.drivebaseSubsystem.setControl(
+                      new SwerveRequest.ApplyRobotVelocity()
+                          .withVelocity(speeds.discretize(0.020))),
+              new PIDController(3.0, 0.0, 0.0),
+              new PIDController(5.0, 0.0, 0.0),
+              new PIDController(2.0, 0.0, 0.0))
+          .withDefaultShouldFlip();
+
+  registerAutos();
+
+  System.out.println("[Autos] Selected: " + autoChooser.getSelectedName());
+  System.out.println(
+      "[Autos] Has selected supplier: " + (autoChooser.getSelected() != null));
+
+  Tunables.publish("Auto Chooser", autoChooser);
+}
 
   /**
    * Initializes paths for unit testing.
