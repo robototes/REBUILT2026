@@ -83,64 +83,6 @@
         "layouts": [],
         "containers": [
           {
-            "title": "Auto Key",
-            "x": 1280.0,
-            "y": 0.0,
-            "width": 512.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Auto Key",
-              "period": 0.06,
-              "data_type": "string",
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "Auto Delay",
-            "x": 1024.0,
-            "y": 128.0,
-            "width": 256.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/Autos/Auto Delay",
-              "period": 0.06,
-              "data_type": "double",
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "DisplaySpeed",
-            "x": 1024.0,
-            "y": 0.0,
-            "width": 256.0,
-            "height": 128.0,
-            "type": "Number Slider",
-            "properties": {
-              "topic": "/Autos/DisplaySpeed",
-              "period": 0.06,
-              "data_type": "double",
-              "min_value": -4.0,
-              "max_value": 4.0,
-              "divisions": 5,
-              "update_continuously": true
-            }
-          },
-          {
-            "title": "Auto Chooser",
-            "x": 1280.0,
-            "y": 128.0,
-            "width": 512.0,
-            "height": 128.0,
-            "type": "ComboBox Chooser",
-            "properties": {
-              "topic": "/SmartDashboard/Auto Chooser",
-              "period": 0.06,
-              "sort_options": false
-            }
-          },
-          {
             "title": "Start pose",
             "x": 0.0,
             "y": 0.0,
@@ -162,9 +104,22 @@
             }
           },
           {
-            "title": "Cycle robot pose",
-            "x": 1024.0,
-            "y": 256.0,
+            "title": "Auto Chooser",
+            "x": 1280.0,
+            "y": 128.0,
+            "width": 384.0,
+            "height": 128.0,
+            "type": "Dropdown Chooser",
+            "properties": {
+              "topic": "/Auto Chooser",
+              "period": 0.06,
+              "sort_options": false
+            }
+          },
+          {
+            "title": "Reset to Start Pose",
+            "x": 640.0,
+            "y": 384.0,
             "width": 256.0,
             "height": 128.0,
             "type": "Command",
@@ -176,41 +131,54 @@
             }
           },
           {
-            "title": "Nudge Ground Truth Pose",
-            "x": 1280.0,
-            "y": 256.0,
-            "width": 256.0,
-            "height": 128.0,
-            "type": "Command",
-            "properties": {
-              "topic": "/SmartDashboard/Sim/Nudge Ground Truth Pose",
-              "period": 0.06,
-              "show_type": true,
-              "maximize_button_space": false
-            }
-          },
-          {
             "title": "Auto-mode resets Ground Truth",
-            "x": 1536.0,
-            "y": 256.0,
-            "width": 256.0,
+            "x": 512.0,
+            "y": 384.0,
+            "width": 128.0,
             "height": 128.0,
             "type": "Toggle Switch",
             "properties": {
-              "topic": "Auto-mode resets Ground Truth",
+              "topic": "/Auto-mode resets Ground Truth",
               "period": 0.06,
               "data_type": "boolean"
             }
           },
           {
-            "title": "Mirrored Auto",
+            "title": "Mirrored Auto(Left Auto)",
             "x": 1024.0,
-            "y": 384.0,
+            "y": 256.0,
             "width": 256.0,
             "height": 128.0,
             "type": "Toggle Button",
             "properties": {
-              "topic": "Mirrored Auto",
+              "topic": "/Mirrored Auto(Left Auto)",
+              "period": 0.06,
+              "data_type": "boolean"
+            }
+          },
+          {
+            "title": "Auto Delay",
+            "x": 1024.0,
+            "y": 128.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/Auto Delay",
+              "period": 0.06,
+              "data_type": "double",
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "disableVision",
+            "x": 384.0,
+            "y": 384.0,
+            "width": 128.0,
+            "height": 128.0,
+            "type": "Toggle Switch",
+            "properties": {
+              "topic": "/disableVision",
               "period": 0.06,
               "data_type": "boolean"
             }

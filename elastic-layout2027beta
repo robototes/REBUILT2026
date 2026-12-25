@@ -83,20 +83,6 @@
         "layouts": [],
         "containers": [
           {
-            "title": "Auto Delay",
-            "x": 1152.0,
-            "y": 256.0,
-            "width": 128.0,
-            "height": 128.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/Autos/Auto Delay",
-              "period": 0.06,
-              "data_type": "double",
-              "show_submit_button": false
-            }
-          },
-          {
             "title": "Start pose",
             "x": 0.0,
             "y": 0.0,
@@ -131,21 +117,49 @@
             }
           },
           {
-            "title": "disableVision",
-            "x": 384.0,
+            "title": "Reset to Start Pose",
+            "x": 512.0,
             "y": 384.0,
             "width": 256.0,
             "height": 128.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Sim/Reset to Start Pose",
+              "period": 0.06,
+              "show_type": true,
+              "maximize_button_space": false
+            }
+          },
+          {
+            "title": "Auto Delay",
+            "x": 1024.0,
+            "y": 128.0,
+            "width": 128.0,
+            "height": 128.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/Auto Delay",
+              "period": 0.06,
+              "data_type": "double",
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Auto-mode resets Ground Truth",
+            "x": 384.0,
+            "y": 384.0,
+            "width": 128.0,
+            "height": 128.0,
             "type": "Toggle Switch",
             "properties": {
-              "topic": "/disableVision",
+              "topic": "/Auto-mode resets Ground Truth",
               "period": 0.06,
               "data_type": "boolean"
             }
           },
           {
             "title": "Mirrored Auto(Left Auto)",
-            "x": 1280.0,
+            "x": 1152.0,
             "y": 256.0,
             "width": 256.0,
             "height": 128.0,
@@ -157,14 +171,14 @@
             }
           },
           {
-            "title": "Auto-mode resets Ground Truth",
-            "x": 640.0,
+            "title": "disableVision",
+            "x": 256.0,
             "y": 384.0,
-            "width": 256.0,
+            "width": 128.0,
             "height": 128.0,
-            "type": "Toggle Button",
+            "type": "Toggle Switch",
             "properties": {
-              "topic": "/Auto-mode resets Ground Truth",
+              "topic": "/disableVision",
               "period": 0.06,
               "data_type": "boolean"
             }
