@@ -6,6 +6,8 @@ import bline.following.DriveType;
 import bline.path.HandoffMode;
 import bline.path.Path;
 import bline.path.Path.PathElement;
+import choreo.auto.AutoChooser;
+
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.Robot;
@@ -91,7 +93,7 @@ public class Autos {
   private final Path path10 = new Path("FULL THIRD CYCLE");
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
-  private final Selectable<Command> autoChooser = new Selectable<>();
+  private final LazyAutoChooser autoChooser = new LazyAutoChooser();
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
 
@@ -113,9 +115,10 @@ public class Autos {
    * @param s the robot subsystems
    */
   public void init(Subsystems s) {
+    
     // TODO add AdvantageScope logging at some point
     systems = s;
-Tunables.publish("Auto Chooser",autoChooser);
+    Tunables.publish("Auto Chooser", autoChooser.getImpl());
     initializePaths();
 
     FollowPathV2.registerEventTrigger("intake", AutosCommands.intakeCommand());
@@ -284,9 +287,9 @@ Tunables.publish("Auto Chooser",autoChooser);
   private void registerAutos() {
 
     if (autosRegistered) return;
-    autoChooser.add(
-        "default",
-        
+    autoChooser.addDefault(
+        "Default Auto",
+        () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 followUntil(tunedPath3, true),
@@ -294,10 +297,11 @@ Tunables.publish("Auto Chooser",autoChooser);
 
     autoChooser.add(
         "SOTM TEST",
+        () ->
          Commands.sequence(Commands.waitSeconds(getDelay()), getFollowPath(path4, true)));
     autoChooser.add(
         "Single Sweep SOTM TEST",
-        
+        () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
@@ -306,7 +310,7 @@ Tunables.publish("Auto Chooser",autoChooser);
 
     autoChooser.add(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
-        
+        () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path8, true),
@@ -317,6 +321,7 @@ Tunables.publish("Auto Chooser",autoChooser);
                 AutosCommands.launcherCommand(systems)));
     autoChooser.add(
         "TRIPLE TRENCH",
+        () ->
         
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
@@ -328,7 +333,7 @@ Tunables.publish("Auto Chooser",autoChooser);
                 AutosCommands.launcherCommand(systems)));
     autoChooser.add(
         "OTHER TRIPLE TRENCH",
-        
+        () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
@@ -349,7 +354,7 @@ Tunables.publish("Auto Chooser",autoChooser);
    * @return the selected autonomous command
    */
   public Command selectedCommand() {
-    return autoChooser.getSelected();
+    return autoChooser.selectedCommand();
   }
 
   /**
@@ -468,9 +473,8 @@ Tunables.publish("Auto Chooser",autoChooser);
    * @return the delay in seconds
    */
   public double getDelay() {
-    double delay = autoDelayEntry.getDouble(0.0);
-    return delay;
-  }
+    return autoDelay.getAsDouble();
+}
 
   /**
    * Creates a path-following command that ends when the remaining path distance becomes less than
