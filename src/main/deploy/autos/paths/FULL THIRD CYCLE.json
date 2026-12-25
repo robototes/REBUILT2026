@@ -67,7 +67,7 @@
         "handoff_mode": "progress",
         "x_meters": 8.12134,
         "y_meters": 3.31004,
-        "intermediate_handoff_radius_meters": 0.296,
+        "intermediate_handoff_radius_meters": 0.324,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -81,7 +81,7 @@
         "handoff_mode": "progress",
         "x_meters": 7.04,
         "y_meters": 0.85748,
-        "intermediate_handoff_radius_meters": 0.478,
+        "intermediate_handoff_radius_meters": 0.675,
         "handoff_radius_source": "auto"
       },
       "rotation_target": {
@@ -105,6 +105,7 @@
   ],
   "tank_drive_direction": "forward",
   "constraints": {
+    "end_translation_tolerance_meters": 0.08,
     "max_velocity_meters_per_sec": [
       {
         "value": 5.03,

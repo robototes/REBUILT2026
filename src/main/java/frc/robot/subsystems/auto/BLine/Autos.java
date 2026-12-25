@@ -294,7 +294,7 @@ public void configure(Subsystems s) {
         () ->
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
-                followUntil(tunedPath3, true),
+                getFollowPath(Path3, true),
                 AutosCommands.launcherCommand(systems)));
 
 
@@ -319,7 +319,7 @@ public void configure(Subsystems s) {
                 getFollowPath(path8, true),
                 AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path7, false),
-                AutosCommands.launcherCommand(3.5, systems),
+              AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path9, false),
                 AutosCommands.launcherCommand(systems)));
     autoChooser.add(
@@ -337,20 +337,14 @@ public void configure(Subsystems s) {
     autoChooser.add(
         "OTHER TRIPLE TRENCH",
         () ->
-           Commands.sequence(
-    Commands.print("[AUTO] Starting path 1"),
-    getFollowPath(path12, true)
-        .finallyDo(interrupted ->
-            System.out.println("[AUTO] Path 1 ended. Interrupted: " + interrupted)),
+           Commands.sequence( 
+    getFollowPath(path12, true),
+     
 
-    Commands.print("[AUTO] Starting path 2"),
-    getFollowPath(path11, true)
-        .finallyDo(interrupted ->
-            System.out.println("[AUTO] Path 2 ended. Interrupted: " + interrupted)), Commands.print("[AUTO] Starting path 3"),
-    getFollowPath(path10, false)
-        .finallyDo(interrupted ->
-            System.out.println("[AUTO] Path 2 ended. Interrupted: " + interrupted))
-));
+   
+    getFollowPath(path11, false),
+    getFollowPath(path10, false))
+);
 
     autosRegistered = true;
   }
@@ -369,7 +363,7 @@ public void configure(Subsystems s) {
         System.out.println("[Autos] No selection available; using Default Auto.");
         return Commands.sequence(
             Commands.waitSeconds(getDelay()),
-            followUntil(tunedPath3, true),
+            getFollowPath(Path3, true),
             AutosCommands.launcherCommand(systems));
     }
 

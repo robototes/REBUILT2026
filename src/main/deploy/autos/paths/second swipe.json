@@ -157,6 +157,7 @@
   ],
   "tank_drive_direction": "forward",
   "constraints": {
+    "end_translation_tolerance_meters": 0.08,
     "max_velocity_meters_per_sec": [
       {
         "value": 5.12,
