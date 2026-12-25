@@ -11,7 +11,7 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
 import frc.robot.util.AllianceFlipUtil;
-import frc.robot.util.LoggedAutoChooser;
+import frc.robot.util.CustomLoggedAutoChooser;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +27,7 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableEntry;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.TunableBoolean;
 import org.wpilib.tunable.TunableDouble;
 import org.wpilib.tunable.Tunables;
@@ -44,7 +45,7 @@ public class Autos {
   private Subsystems systems;
 
   /** Chooser used to select which autonomous routine the robot will execute. */
-  private final LoggedAutoChooser autoChooser = new LoggedAutoChooser("Auto Chooser");
+  //private final CustomLoggedAutoChooser autoChooser = new CustomLoggedAutoChooser();
 
   /** AdvantageKit-logged NetworkTables value representing the autonomous start delay. */
   private final TunableDouble autoDelay = Tunables.addDouble("Auto Delay", 0.0);
@@ -90,7 +91,7 @@ public class Autos {
   private final Path path10 = new Path("FULL THIRD CYCLE");
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
-
+  private final Selectable<Command> autoChooser = new Selectable<>();
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
 
@@ -114,7 +115,7 @@ public class Autos {
   public void init(Subsystems s) {
     // TODO add AdvantageScope logging at some point
     systems = s;
-
+Tunables.publish("Auto Chooser",autoChooser);
     initializePaths();
 
     FollowPathV2.registerEventTrigger("intake", AutosCommands.intakeCommand());
@@ -237,7 +238,7 @@ public class Autos {
    * @throws IllegalStateException if the selected routine has no registered paths
    */
   public Path getSelectedPath() {
-    String selectedAuto = autoChooser.getSelected();
+    String selectedAuto = autoChooser.getSelectedName();
     List<Path> selectedPaths = pathsMap.getOrDefault(selectedAuto, List.of(Path3));
 
     if (selectedPaths == null || selectedPaths.isEmpty()) {
@@ -267,9 +268,7 @@ public class Autos {
    *
    * @return the logged autonomous chooser
    */
-  public LoggedAutoChooser getAutoChooser() {
-    return autoChooser;
-  }
+ 
 
   // ============= AUTO REGISTRATION =============
 
@@ -285,29 +284,29 @@ public class Autos {
   private void registerAutos() {
 
     if (autosRegistered) return;
-    autoChooser.addCmd(
+    autoChooser.add(
         "default",
-        () ->
+        
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
-    autoChooser.addCmd(
+    autoChooser.add(
         "SOTM TEST",
-        () -> Commands.sequence(Commands.waitSeconds(getDelay()), getFollowPath(path4, true)));
-    autoChooser.addCmd(
+         Commands.sequence(Commands.waitSeconds(getDelay()), getFollowPath(path4, true)));
+    autoChooser.add(
         "Single Sweep SOTM TEST",
-        () ->
+        
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
                 AutosCommands.launcherCommand(4, systems),
                 getFollowPath(path4, false)));
 
-    autoChooser.addCmd(
+    autoChooser.add(
         "TRIPLE NEUTRAL ZONE(NOT THREE CYCLES)",
-        () ->
+        
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path8, true),
@@ -316,9 +315,9 @@ public class Autos {
                 AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path9, false),
                 AutosCommands.launcherCommand(systems)));
-    autoChooser.addCmd(
+    autoChooser.add(
         "TRIPLE TRENCH",
-        () ->
+        
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path8, true),
@@ -327,9 +326,9 @@ public class Autos {
                 AutosCommands.launcherCommand(3.5, systems),
                 getFollowPath(path10, false),
                 AutosCommands.launcherCommand(systems)));
-    autoChooser.addCmd(
+    autoChooser.add(
         "OTHER TRIPLE TRENCH",
-        () ->
+        
             Commands.sequence(
                 Commands.waitSeconds(getDelay()),
                 getFollowPath(path12, true),
@@ -350,7 +349,7 @@ public class Autos {
    * @return the selected autonomous command
    */
   public Command selectedCommand() {
-    return autoChooser.selectedCommand();
+    return autoChooser.getSelected();
   }
 
   /**
@@ -419,7 +418,7 @@ public class Autos {
    * @return the selected routine's paths, or the default path
    */
   public List<Path> getSelectedPaths() {
-    String selectedAuto = autoChooser.getSelected();
+    String selectedAuto = autoChooser.getSelectedName();
     return pathsMap.getOrDefault(selectedAuto, List.of(Path3));
   }
 

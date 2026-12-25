@@ -4,6 +4,7 @@ import choreo.auto.AutoChooser;
 import choreo.auto.AutoRoutine;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
+import org.wpilib.tunable.Selectable;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.command2.Command;
@@ -22,13 +23,13 @@ import java.util.function.Supplier;
  * <p>Maintains the currently selected autonomous command and refreshes it when the Driver Station
  * alliance changes while the robot is disabled.
  */
-public class LoggedAutoChooser {
+public class CustomLoggedAutoChooser {
 
   /** Name assigned to the default autonomous option. */
   private static final String DEFAULT_NAME = "Default Auto";
 
   /** AdvantageKit dashboard chooser responsible for displaying autonomous options. */
-  private final CustomLoggedDashboardChooser<String> impl;
+  private final Selectable<String> impl;
 
   /**
    * Stores autonomous option names and their corresponding command suppliers.
@@ -55,23 +56,23 @@ public class LoggedAutoChooser {
    *
    * @param name Name displayed for the autonomous chooser on the dashboard.
    */
-  public LoggedAutoChooser(String name) {
-    impl = new CustomLoggedDashboardChooser<>(name);
+  public CustomLoggedAutoChooser() {
+    impl = new Selectable<>();
 
-    impl.onChange(this::onChange);
+  impl.onChange((name, value) -> onChange(name));
 
     // Detects alliance changes and refreshes the selected autonomous command.
     // Only performs this update while the robot is disabled.
     new Trigger(() -> !MatchState.getAlliance().equals(alliance))
         .and(RobotState::isDisabled)
         .onTrue(
-            Commands.runOnce(() -> onChange(impl.get()))
+            Commands.runOnce(() -> onChange(impl.getSelected()))
                 .ignoringDisable(true)
                 .withName("Auto Chooser Alliance Handler"));
 
     // Registers an empty command as the default autonomous selection.
     choices.put(DEFAULT_NAME, () -> Commands.none());
-    impl.addDefaultOption(DEFAULT_NAME, DEFAULT_NAME);
+    impl.addDefault(DEFAULT_NAME, DEFAULT_NAME);
   }
 
   /**
@@ -126,9 +127,9 @@ public class LoggedAutoChooser {
    * @return This LoggedAutoChooser instance.
    * @see choreo.auto.AutoChooser#addCmd
    */
-  public LoggedAutoChooser addCmd(String name, Supplier<Command> commandSupplier) {
+  public CustomLoggedAutoChooser addCmd(String name, Supplier<Command> commandSupplier) {
     choices.put(name, commandSupplier);
-    impl.addOption(name, name);
+    impl.add(name, name);
     return this;
   }
 
@@ -145,7 +146,7 @@ public class LoggedAutoChooser {
    * @return This LoggedAutoChooser instance.
    * @see choreo.auto.AutoChooser#addRoutine
    */
-  public LoggedAutoChooser addRoutine(String name, Supplier<AutoRoutine> routineSupplier) {
+  public CustomLoggedAutoChooser addRoutine(String name, Supplier<AutoRoutine> routineSupplier) {
 
     return addCmd(name, () -> routineSupplier.get().cmd());
   }
@@ -171,7 +172,7 @@ public class LoggedAutoChooser {
    * @return Name of the selected autonomous option.
    */
   public String getSelected() {
-    return impl.get();
+    return impl.getSelected();
   }
 
   /**
@@ -182,7 +183,7 @@ public class LoggedAutoChooser {
    *
    * @return The underlying CustomLoggedDashboardChooser instance.
    */
-  public CustomLoggedDashboardChooser<String> getImpl() {
+  public Selectable<String> getImpl() {
     return impl;
   }
 
