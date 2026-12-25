@@ -337,14 +337,20 @@ public void configure(Subsystems s) {
     autoChooser.add(
         "OTHER TRIPLE TRENCH",
         () ->
-            Commands.sequence(
-                Commands.waitSeconds(getDelay()),
-                getFollowPath(path12, true),
-                AutosCommands.launcherCommand(4, systems),
-                getFollowPath(path11, false),
-                AutosCommands.launcherCommand(3.5, systems),
-                getFollowPath(path10, false),
-                AutosCommands.launcherCommand(systems)));
+           Commands.sequence(
+    Commands.print("[AUTO] Starting path 1"),
+    getFollowPath(path12, true)
+        .finallyDo(interrupted ->
+            System.out.println("[AUTO] Path 1 ended. Interrupted: " + interrupted)),
+
+    Commands.print("[AUTO] Starting path 2"),
+    getFollowPath(path11, true)
+        .finallyDo(interrupted ->
+            System.out.println("[AUTO] Path 2 ended. Interrupted: " + interrupted)), Commands.print("[AUTO] Starting path 3"),
+    getFollowPath(path10, false)
+        .finallyDo(interrupted ->
+            System.out.println("[AUTO] Path 2 ended. Interrupted: " + interrupted))
+));
 
     autosRegistered = true;
   }
