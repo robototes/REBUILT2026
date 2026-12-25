@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.InstantCommand;
@@ -93,7 +95,7 @@ public class Autos {
   private final Path path10 = new Path("FULL THIRD CYCLE");
   private final Path path11 = new Path("second swipe");
   private final Path path12 = new Path("SUPERTEST");
-  private final LazyAutoChooser autoChooser = new LazyAutoChooser();
+  private final Selectable<Supplier<Command>> autoChooser = new Selectable<>();
   /** Default path with a configured handoff threshold. */
   private final TunedPath tunedPath3 = TunedPath.of("default", 0.15);
 
@@ -118,7 +120,7 @@ public class Autos {
     
     // TODO add AdvantageScope logging at some point
     systems = s;
-    Tunables.publish("Auto Chooser", autoChooser.getImpl());
+    Tunables.publish("Auto Chooser", autoChooser);
     initializePaths();
 
     FollowPathV2.registerEventTrigger("intake", AutosCommands.intakeCommand());
@@ -354,7 +356,7 @@ public class Autos {
    * @return the selected autonomous command
    */
   public Command selectedCommand() {
-    return autoChooser.selectedCommand();
+    return autoChooser.getSelected().get();
   }
 
   /**
