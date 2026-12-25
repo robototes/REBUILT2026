@@ -147,7 +147,7 @@ public class Autos {
     registerAutos();
     System.out.println("[Autos] Selected: " + autoChooser.getSelectedName());
 System.out.println("[Autos] Has selected supplier: " + (autoChooser.getSelected() != null));
-
+autoChooser.onChange((name, selected) -> autoChooser.updateTunable());
     Tunables.publish("Auto Chooser", autoChooser);
   }
 
