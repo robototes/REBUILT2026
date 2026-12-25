@@ -117,18 +117,13 @@ public class Autos {
    * @param s the robot subsystems
    */
   public void init(Subsystems s) {
-    
-    // TODO add AdvantageScope logging at some point
     systems = s;
-    Tunables.publish("Auto Chooser", autoChooser);
     initializePaths();
 
     FollowPathV2.registerEventTrigger("intake", AutosCommands.intakeCommand());
-    /* The old SOTM callback constructed a command without scheduling it.
-     * Keep both markers inactive until launcher ownership and cancellation are defined. */
     FollowPathV2.registerEventTrigger("SOTMOn", () -> {});
     FollowPathV2.registerEventTrigger("SOTMOff", () -> {});
-  }
+}
 
   /** Configures the shared swerve follower before registering any autonomous routines. */
   public void configure(Subsystems s) {
@@ -150,6 +145,10 @@ public class Autos {
                 new PIDController(2.0, 0.0, 0.0))
             .withDefaultShouldFlip();
     registerAutos();
+    System.out.println("[Autos] Selected: " + autoChooser.getSelectedName());
+System.out.println("[Autos] Has selected supplier: " + (autoChooser.getSelected() != null));
+
+    Tunables.publish("Auto Chooser", autoChooser);
   }
 
   /**
@@ -297,6 +296,7 @@ public class Autos {
                 followUntil(tunedPath3, true),
                 AutosCommands.launcherCommand(systems)));
 
+
     autoChooser.add(
         "SOTM TEST",
         () ->
@@ -356,9 +356,18 @@ public class Autos {
    * @return the selected autonomous command
    */
   public Command selectedCommand() {
-    return autoChooser.getSelected().get();
-  }
+    Supplier<Command> selected = autoChooser.getSelected();
 
+    if (selected == null) {
+        System.out.println("[Autos] No selection available; using Default Auto.");
+        return Commands.sequence(
+            Commands.waitSeconds(getDelay()),
+            followUntil(tunedPath3, true),
+            AutosCommands.launcherCommand(systems));
+    }
+
+    return selected.get();
+}
   /**
    * Returns the selected autonomous starting pose in blue-field coordinates, with the configured
    * mirror setting applied.
