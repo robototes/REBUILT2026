@@ -9,6 +9,7 @@ import bline.path.Path.PathElement;
 import choreo.auto.AutoChooser;
 
 import com.ctre.phoenix6.swerve.SwerveRequest.PointWheelsAt;
+import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.Robot;
 import frc.robot.Subsystems;
@@ -136,7 +137,7 @@ public void configure(Subsystems s) {
               () -> s.drivebaseSubsystem.getState().Velocity,
               (speeds) ->
                   s.drivebaseSubsystem.setControl(
-                      new SwerveRequest.ApplyRobotVelocity()
+                      new SwerveRequest.ApplyRobotVelocity().withDriveRequestType(SwerveModule.DriveRequestType.Velocity)
                           .withVelocity(speeds.discretize(0.020))),
               new PIDController(3.0, 0.0, 0.0),
               new PIDController(5.0, 0.0, 0.0),
